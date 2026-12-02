@@ -278,6 +278,83 @@ def generate_gemini_topic(niche: str = "B2B Marketing & Agency Growth"):
     return director.generate_topic_with_gemini(niche=niche)
 
 
+@app.post("/api/credentials/validate")
+def validate_platform_credentials(platform: str = "all"):
+    """Validates live Instagram Graph API and/or YouTube Data API credentials."""
+    from dashboard.credentials import validate_instagram_credentials, validate_youtube_credentials
+    result = {}
+    if platform in ("all", "instagram"):
+        result["instagram"] = validate_instagram_credentials()
+    if platform in ("all", "youtube"):
+        result["youtube"] = validate_youtube_credentials()
+    return result
+
+
+class AutopilotConfigRequest(BaseModel):
+    enabled: bool = False
+    auto_instagram: bool = False
+    auto_youtube: bool = False
+    live_mode: bool = False
+    duration_mode: str = "random"
+    timezone_offset_minutes: int = 330
+    slots: List[Dict[str, Any]] = []
+
+
+@app.get("/api/autopilot")
+def get_autopilot_status():
+    from dashboard.autopilot import load_autopilot_config, get_autopilot_logs
+    return {
+        "config": load_autopilot_config(),
+        "logs": get_autopilot_logs(15),
+    }
+
+
+@app.post("/api/autopilot/config")
+def update_autopilot_config(req: AutopilotConfigRequest):
+    from dashboard.autopilot import load_autopilot_config, save_autopilot_config
+    from dashboard.credentials import validate_instagram_credentials, validate_youtube_credentials
+
+    warnings = []
+    # If turning on Live auto-upload for Instagram or YouTube, verify API credentials first!
+    if req.live_mode or req.enabled:
+        if req.auto_instagram and req.live_mode:
+            ig_check = validate_instagram_credentials()
+            if not ig_check.get("valid"):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Instagram Graph API validation failed: {ig_check.get('error')}"
+                )
+        if req.auto_youtube and req.live_mode:
+            yt_check = validate_youtube_credentials()
+            if not yt_check.get("valid"):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"YouTube API validation failed: {yt_check.get('error')}"
+                )
+
+    current = load_autopilot_config()
+    updated = {
+        "enabled": req.enabled,
+        "auto_instagram": req.auto_instagram,
+        "auto_youtube": req.auto_youtube,
+        "live_mode": req.live_mode,
+        "duration_mode": req.duration_mode,
+        "timezone_offset_minutes": req.timezone_offset_minutes,
+        "slots": req.slots if req.slots else current.get("slots", []),
+    }
+    save_autopilot_config(updated)
+    return {"status": "saved", "config": updated, "warnings": warnings}
+
+
+@app.post("/api/autopilot/run-now")
+def trigger_autopilot_now(slot_id: Optional[int] = None):
+    """Triggers a single Autopilot video generation & publish cycle immediately."""
+    from dashboard.autopilot import load_autopilot_config, run_autopilot_pipeline
+    cfg = load_autopilot_config()
+    slot = next((s for s in cfg.get("slots", []) if s.get("id") == slot_id), None)
+    return run_autopilot_pipeline(slot=slot, cfg=cfg)
+
+
 # =====================================================================
 # Stage 9: Intelligence Endpoints (Trends, Competitors, Insights, Ideas)
 # =====================================================================

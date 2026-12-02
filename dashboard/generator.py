@@ -606,7 +606,8 @@ def generate_short(
     speed: float = 1.0,
     music: str = "bed",
     lines: Optional[List[Dict[str, str]]] = None,
-    custom_name: Optional[str] = None
+    custom_name: Optional[str] = None,
+    duration: int = 16
 ) -> Dict[str, Any]:
     """Build a faceless short project end-to-end using AICreativeDirector and skill scripts."""
     SHORTS_OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -626,7 +627,7 @@ def generate_short(
         style=style,
         voice=voice,
         music=music,
-        duration=35,
+        duration=duration,
         save_project=False
     )
 

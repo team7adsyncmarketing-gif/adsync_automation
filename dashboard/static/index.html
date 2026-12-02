@@ -266,6 +266,7 @@
     <ul class="nav-list">
       <li><button class="nav-btn active" data-tab="overview" onclick="switchTab('overview')">📊 Overview & Stats</button></li>
       <li><button class="nav-btn" data-tab="generator" onclick="switchTab('generator')">🎬 Video Generator</button></li>
+      <li><button class="nav-btn" data-tab="autopilot" onclick="switchTab('autopilot')">🤖 Daily Autopilot</button></li>
       <li><button class="nav-btn" data-tab="approval" onclick="switchTab('approval')">✅ Preview & Approval</button></li>
       <li><button class="nav-btn" data-tab="publisher" onclick="switchTab('publisher')">🚀 Multi-Publisher</button></li>
       <li><button class="nav-btn" data-tab="history" onclick="switchTab('history')">📜 Publication History</button></li>
@@ -562,6 +563,142 @@
       </div>
     </section>
 
+    <!-- Tab: Daily Autopilot -->
+    <section id="tab-autopilot" class="section-block">
+      <div class="header-bar">
+        <div>
+          <h1 class="page-title">Daily Autopilot Control Center</h1>
+          <p class="page-desc">Configure zero-touch daily Gemini + Wan 2.2 video generation and auto-uploading to Instagram &amp; YouTube.</p>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <span id="ap-master-badge" class="badge badge-pending" style="font-size:12px; padding:7px 12px;">PAUSED</span>
+          <button id="btn-ap-master" class="btn btn-primary" onclick="toggleAutomationMaster()">▶ Start Daily Automation</button>
+          <button id="btn-ap-run-now" class="btn btn-outline" onclick="runAutopilotNow()">⚡ Run 1 Video Now</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div>
+            <h3 class="card-title">Auto-Upload Platforms &amp; Live API Validation</h3>
+            <p class="card-subtitle">Turn Instagram or YouTube auto-upload ON/OFF anytime. Live API credentials are verified automatically.</p>
+          </div>
+          <button class="btn btn-outline" style="font-size:12px; padding:6px 12px;" onclick="validateApis()">🔍 Validate APIs Now</button>
+        </div>
+
+        <div id="ap-api-warning" style="display:none; margin-bottom:14px; padding:12px 16px; background:rgba(239,68,68,0.12); border:1px solid var(--accent-red); border-radius:8px; color:var(--accent-red); font-size:13px;"></div>
+
+        <div class="form-row">
+          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:16px;">
+            <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700;">
+              <input type="checkbox" id="ap-ig-enabled" onchange="onPlatformToggle('instagram')">
+              📸 Auto-Upload to Instagram Reels
+            </label>
+            <div style="margin-top:8px; font-size:12px;" id="ap-ig-status">API Status: Not checked yet</div>
+          </div>
+
+          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:16px;">
+            <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700;">
+              <input type="checkbox" id="ap-yt-enabled" onchange="onPlatformToggle('youtube')">
+              ▶️ Auto-Upload to YouTube Shorts
+            </label>
+            <div style="margin-top:8px; font-size:12px;" id="ap-yt-status">API Status: Not checked yet</div>
+          </div>
+
+          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:16px;">
+            <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700;">
+              <input type="checkbox" id="ap-live-mode" onchange="onLiveModeToggle()">
+              🌐 LIVE Publishing Mode (No Dry-Run)
+            </label>
+            <div style="margin-top:8px; font-size:12px; color:var(--text-muted);">Unchecked = Safe Simulation. Checked = Real public upload.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Daily Schedule, Style Assignment &amp; Video Length</h3>
+        <p class="card-subtitle">Assign each daily time slot a specific Wan 2.2 style or leave it on Random. Duration can randomize between 15s–20s (4–5 clips).</p>
+
+        <div class="form-row" style="margin-bottom:16px;">
+          <div class="form-group">
+            <label class="form-label">Video Duration &amp; Pacing</label>
+            <select id="ap-duration-mode" class="form-select">
+              <option value="random" selected>Randomized (15s / 16s / 18s / 20s — 4 to 5 Clips)</option>
+              <option value="fixed_16">Fixed 16s Sweet Spot (4 Clips)</option>
+              <option value="fixed_18">Fixed 18s Extended (5 Clips)</option>
+              <option value="fixed_20">Fixed 20s Deep Arc (5 Clips)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:16px;">
+            <label style="display:flex; align-items:center; gap:8px; font-weight:700; margin-bottom:10px;">
+              <input type="checkbox" id="ap-slot1-enabled" checked> Morning Slot (Video #1)
+            </label>
+            <div class="form-group">
+              <label class="form-label">Post Time (IST)</label>
+              <input type="time" id="ap-slot1-time" class="form-input" value="09:00">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Visual Style</label>
+              <select id="ap-slot1-style" class="form-select">
+                <option value="random" selected>🎲 Random (Auto-Pick Best Style)</option>
+                <option value="wan2-human-story">Human Story Arc (Photorealistic 35mm)</option>
+                <option value="wan2-3d-story">3D Animated Story (Pixar / Blender 3D)</option>
+                <option value="wan2-2d-story">2D Illustrated Story (Cel-Shaded)</option>
+                <option value="wan2-cinematic">Tech &amp; Systems 3D (Holographic)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:16px;">
+            <label style="display:flex; align-items:center; gap:8px; font-weight:700; margin-bottom:10px;">
+              <input type="checkbox" id="ap-slot2-enabled" checked> Evening Slot (Video #2)
+            </label>
+            <div class="form-group">
+              <label class="form-label">Post Time (IST)</label>
+              <input type="time" id="ap-slot2-time" class="form-input" value="18:00">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Visual Style</label>
+              <select id="ap-slot2-style" class="form-select">
+                <option value="random" selected>🎲 Random (Auto-Pick Best Style)</option>
+                <option value="wan2-human-story">Human Story Arc (Photorealistic 35mm)</option>
+                <option value="wan2-3d-story">3D Animated Story (Pixar / Blender 3D)</option>
+                <option value="wan2-2d-story">2D Illustrated Story (Cel-Shaded)</option>
+                <option value="wan2-cinematic">Tech &amp; Systems 3D (Holographic)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <button class="btn btn-primary" onclick="saveAutopilot()">💾 Save Autopilot Settings</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Recent Autopilot Runs</h3>
+        <div class="table-wrap">
+          <table id="autopilot-logs-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Topic</th>
+                <th>Style</th>
+                <th>Length</th>
+                <th>Instagram</th>
+                <th>YouTube</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- Tab 6: History -->
     <section id="tab-history" class="section-block">
       <div class="header-bar">
@@ -642,6 +779,7 @@
 
       if (tabId === 'overview') loadOverview();
       if (tabId === 'generator') refreshQuotaBadge();
+      if (tabId === 'autopilot') loadAutopilot();
       if (tabId === 'approval') loadVideos();
       if (tabId === 'publisher') loadPublishVideos();
       if (tabId === 'history') loadHistory();
@@ -1510,6 +1648,214 @@
         });
       } catch (e) {
         console.error(e);
+      }
+    }
+
+    // =========================================================================
+    // Daily Autopilot Controls & Live API Validation
+    // =========================================================================
+    let autopilotEnabledState = false;
+    let lastApiValidation = { instagram: null, youtube: null };
+
+    async function loadAutopilot() {
+      try {
+        const res = await fetch('/api/autopilot');
+        const data = await res.json();
+        const c = data.config || {};
+        autopilotEnabledState = !!c.enabled;
+
+        document.getElementById('ap-ig-enabled').checked = !!c.auto_instagram;
+        document.getElementById('ap-yt-enabled').checked = !!c.auto_youtube;
+        document.getElementById('ap-live-mode').checked = !!c.live_mode;
+        document.getElementById('ap-duration-mode').value = c.duration_mode || 'random';
+
+        const slots = c.slots || [];
+        if (slots[0]) {
+          document.getElementById('ap-slot1-enabled').checked = !!slots[0].enabled;
+          document.getElementById('ap-slot1-time').value = slots[0].time || '09:00';
+          document.getElementById('ap-slot1-style').value = slots[0].style || 'random';
+        }
+        if (slots[1]) {
+          document.getElementById('ap-slot2-enabled').checked = !!slots[1].enabled;
+          document.getElementById('ap-slot2-time').value = slots[1].time || '18:00';
+          document.getElementById('ap-slot2-style').value = slots[1].style || 'random';
+        }
+
+        renderMasterAutopilotBtn();
+
+        const tbody = document.querySelector('#autopilot-logs-table tbody');
+        if (tbody) {
+          tbody.innerHTML = '';
+          (data.logs || []).forEach(l => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${l.created_at || '-'}</td>
+              <td><b>${l.topic || '-'}</b></td>
+              <td><code>${l.style || '-'}</code></td>
+              <td>${l.duration_sec || 16}s</td>
+              <td><span class="badge ${l.ig_status === 'PUBLISHED' ? 'badge-published' : 'badge-pending'}">${l.ig_status || '-'}</span></td>
+              <td><span class="badge ${l.yt_status === 'PUBLISHED' ? 'badge-published' : 'badge-pending'}">${l.yt_status || '-'}</span></td>
+              <td>${l.status === 'COMPLETED' ? '<span class="badge badge-approved">COMPLETED</span>' : '<span class="badge badge-dryrun">' + (l.status || '-') + '</span>'}</td>
+            `;
+            tbody.appendChild(tr);
+          });
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderMasterAutopilotBtn() {
+      const badge = document.getElementById('ap-master-badge');
+      const btn = document.getElementById('btn-ap-master');
+      if (autopilotEnabledState) {
+        badge.textContent = 'AUTOPILOT ACTIVE';
+        badge.className = 'badge badge-published';
+        btn.textContent = '⏹ Stop Daily Automation';
+      } else {
+        badge.textContent = 'PAUSED';
+        badge.className = 'badge badge-pending';
+        btn.textContent = '▶ Start Daily Automation';
+      }
+    }
+
+    async function validateApis(platform = 'all') {
+      const warnBox = document.getElementById('ap-api-warning');
+      warnBox.style.display = 'none';
+      try {
+        const res = await fetch(`/api/credentials/validate?platform=${platform}`, { method: 'POST' });
+        const data = await res.json();
+        if (data.instagram) {
+          lastApiValidation.instagram = data.instagram;
+          const el = document.getElementById('ap-ig-status');
+          if (data.instagram.valid) {
+            el.innerHTML = `<span style="color:var(--accent-green)">✅ Valid (@${data.instagram.username})</span>`;
+          } else {
+            el.innerHTML = `<span style="color:var(--accent-red)">⚠️ Invalid: ${data.instagram.error}</span>`;
+          }
+        }
+        if (data.youtube) {
+          lastApiValidation.youtube = data.youtube;
+          const el = document.getElementById('ap-yt-status');
+          if (data.youtube.valid) {
+            el.innerHTML = `<span style="color:var(--accent-green)">✅ Valid (${data.youtube.channel})</span>`;
+          } else {
+            el.innerHTML = `<span style="color:var(--accent-red)">⚠️ Invalid: ${data.youtube.error}</span>`;
+          }
+        }
+        return data;
+      } catch (e) {
+        warnBox.textContent = 'Could not reach credential validator.';
+        warnBox.style.display = 'block';
+        return null;
+      }
+    }
+
+    async function onPlatformToggle(platform) {
+      const isLive = document.getElementById('ap-live-mode').checked;
+      const checked = document.getElementById(platform === 'instagram' ? 'ap-ig-enabled' : 'ap-yt-enabled').checked;
+      if (checked) {
+        const res = await validateApis(platform);
+        const checkObj = res && res[platform];
+        if (checkObj && !checkObj.valid) {
+          const warnBox = document.getElementById('ap-api-warning');
+          warnBox.textContent = `Warning (${platform.toUpperCase()}): ${checkObj.error}`;
+          warnBox.style.display = 'block';
+          if (isLive) {
+            document.getElementById(platform === 'instagram' ? 'ap-ig-enabled' : 'ap-yt-enabled').checked = false;
+            showToast(`${platform} API invalid — cannot enable LIVE auto-upload!`, 'error');
+          }
+        }
+      }
+    }
+
+    async function onLiveModeToggle() {
+      if (!document.getElementById('ap-live-mode').checked) return;
+      const igOn = document.getElementById('ap-ig-enabled').checked;
+      const ytOn = document.getElementById('ap-yt-enabled').checked;
+      const res = await validateApis('all');
+      if (!res) return;
+      const errs = [];
+      if (igOn && res.instagram && !res.instagram.valid) errs.push(`Instagram: ${res.instagram.error}`);
+      if (ytOn && res.youtube && !res.youtube.valid) errs.push(`YouTube: ${res.youtube.error}`);
+      if (errs.length) {
+        document.getElementById('ap-live-mode').checked = false;
+        const warnBox = document.getElementById('ap-api-warning');
+        warnBox.textContent = `Cannot enable LIVE mode until APIs are valid: ${errs.join(' | ')}`;
+        warnBox.style.display = 'block';
+        showToast('Fix invalid API credentials before enabling LIVE mode.', 'error');
+      }
+    }
+
+    function collectAutopilotPayload(enabledOverride = null) {
+      return {
+        enabled: enabledOverride !== null ? enabledOverride : autopilotEnabledState,
+        auto_instagram: document.getElementById('ap-ig-enabled').checked,
+        auto_youtube: document.getElementById('ap-yt-enabled').checked,
+        live_mode: document.getElementById('ap-live-mode').checked,
+        duration_mode: document.getElementById('ap-duration-mode').value,
+        timezone_offset_minutes: 330,
+        slots: [
+          {
+            id: 1,
+            enabled: document.getElementById('ap-slot1-enabled').checked,
+            time: document.getElementById('ap-slot1-time').value || '09:00',
+            style: document.getElementById('ap-slot1-style').value || 'random',
+          },
+          {
+            id: 2,
+            enabled: document.getElementById('ap-slot2-enabled').checked,
+            time: document.getElementById('ap-slot2-time').value || '18:00',
+            style: document.getElementById('ap-slot2-style').value || 'random',
+          }
+        ]
+      };
+    }
+
+    async function saveAutopilot(enabledOverride = null) {
+      const payload = collectAutopilotPayload(enabledOverride);
+      const warnBox = document.getElementById('ap-api-warning');
+      warnBox.style.display = 'none';
+      try {
+        const res = await fetch('/api/autopilot/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed to save Autopilot settings');
+        autopilotEnabledState = !!data.config.enabled;
+        renderMasterAutopilotBtn();
+        showToast('Autopilot settings saved!');
+        return true;
+      } catch (e) {
+        warnBox.textContent = e.message;
+        warnBox.style.display = 'block';
+        showToast(e.message, 'error');
+        return false;
+      }
+    }
+
+    async function toggleAutomationMaster() {
+      await saveAutopilot(!autopilotEnabledState);
+    }
+
+    async function runAutopilotNow() {
+      const btn = document.getElementById('btn-ap-run-now');
+      btn.disabled = true;
+      btn.textContent = '⏳ Generating & Publishing...';
+      try {
+        const res = await fetch('/api/autopilot/run-now', { method: 'POST' });
+        const data = await res.json();
+        if (data.status === 'FAILED') throw new Error(data.error || 'Autopilot run failed');
+        showToast(`Autopilot completed: ${data.style} (${data.duration_sec}s)`);
+        refreshQuotaBadge();
+        loadAutopilot();
+      } catch (e) {
+        showToast(e.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '⚡ Run 1 Video Now';
       }
     }
 

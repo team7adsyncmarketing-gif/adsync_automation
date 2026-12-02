@@ -408,14 +408,16 @@ class AICreativeDirector:
         topic = decision.topic
         dur = decision.target_duration
         pace = decision.speaking_pace  # ~2.5 words/sec
-        num_scenes = 4 if dur <= 35 else 5
+        num_scenes = 4 if dur <= 17 else 5
+        words_range = "9-12" if dur <= 17 else "10-13"
 
         gemini_prompt = (
             f"Write a tight, natural, high-converting vertical short-form video script about: '{topic}'.\n"
             f"Target audience: {decision.target_audience}.\n"
             f"Tone: {decision.tone}.\n"
+            f"Target total length: ~{dur} seconds.\n"
             f"Number of scenes: {num_scenes} (Scene 1: Hook & Pain, Middle: Insight/Breakthrough, Final: Payoff & CTA '{decision.call_to_action}').\n"
-            f"Each scene must be 12-16 words of natural spoken English (no emojis, no hashtags in spoken text).\n"
+            f"Each scene must be {words_range} words of natural spoken English (no emojis, no hashtags in spoken text).\n"
             f"Return JSON with exact structure:\n"
             f'{{"lines": [{{"text": "spoken narration sentence", "caps": "SHORT *BADGE | KEY *PHRASE"}}]}}'
         )

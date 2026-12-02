@@ -38,8 +38,39 @@ class YouTubePublisher:
         access_token: Optional[str] = None,
         dry_run: bool = True
     ):
-        self.access_token = access_token or os.environ.get("YOUTUBE_ACCESS_TOKEN", "").strip()
+        self.access_token = (access_token or os.environ.get("YOUTUBE_ACCESS_TOKEN", "")).strip()
+        self.client_id = os.environ.get("YOUTUBE_CLIENT_ID", "").strip()
+        self.client_secret = os.environ.get("YOUTUBE_CLIENT_SECRET", "").strip()
+        self.refresh_token = os.environ.get("YOUTUBE_REFRESH_TOKEN", "").strip()
         self.dry_run = dry_run
+
+    def refresh_access_token(self) -> Optional[str]:
+        """Exchanges YOUTUBE_REFRESH_TOKEN for a fresh OAuth2 access token."""
+        if not (self.client_id and self.client_secret and self.refresh_token):
+            return self.access_token or None
+        token_url = "https://oauth2.googleapis.com/token"
+        body = urllib.parse.urlencode({
+            "client_id": self.client_id,
+            "client_secret": self.client_secret,
+            "refresh_token": self.refresh_token,
+            "grant_type": "refresh_token",
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            token_url,
+            data=body,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            method="POST"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                tok = data.get("access_token", "").strip()
+                if tok:
+                    self.access_token = tok
+                    return tok
+        except Exception:
+            return None
+        return None
 
     def _mask_token(self, text: str) -> str:
         if not self.access_token:
@@ -91,6 +122,8 @@ class YouTubePublisher:
             )
 
         # Live YouTube Upload Execution Path
+        if not self.access_token and self.refresh_token:
+            self.refresh_access_token()
         if not self.access_token:
             return YouTubePublishResult(
                 publication_id=pub_id,

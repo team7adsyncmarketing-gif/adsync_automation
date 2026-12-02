@@ -36,16 +36,20 @@ class AdSyncScheduler:
     def _scheduler_loop(self):
         # Initial delay before first background cycle
         time.sleep(10)
+        tick = 0
         while self.is_running:
             try:
-                self.sync_competitors_job()
-                self.refresh_trends_job()
-                self.check_scheduled_publishing_job()
+                from dashboard.autopilot import check_and_run_due_slots
+                check_and_run_due_slots()
+                if tick % 60 == 0:
+                    self.sync_competitors_job()
+                    self.refresh_trends_job()
+                    self.check_scheduled_publishing_job()
             except Exception as e:
                 print(f"[Scheduler Error] Background cycle failed: {e}")
-            
-            # Sleep 60 minutes between standard background checks
-            time.sleep(3600)
+
+            tick += 1
+            time.sleep(60)
 
     def sync_competitors_job(self) -> Dict[str, Any]:
         """Synchronizes tracked competitor handles, skipping duplicates within 4 hours."""
