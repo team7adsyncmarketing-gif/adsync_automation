@@ -275,7 +275,7 @@
     <div class="sidebar-footer">
       <div class="status-badge"><span class="status-dot"></span> Engine Online</div>
       <div>Clips Left Today: <b id="side-quota" style="color:var(--accent-blue)">-- / 10</b></div>
-      <div style="margin-top: 4px;">Account: <b id="side-account">@matteroffactimnothing</b></div>
+      <div style="margin-top: 4px;">Account: <b id="side-account">Not Connected</b></div>
       <div style="margin-top: 4px;">Dry-Run: <span id="side-dryrun" style="color:var(--accent-yellow)">ACTIVE</span></div>
     </div>
   </aside>
@@ -524,7 +524,7 @@
           <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px; padding: 20px;">
             <h4 style="font-size: 15px; margin-bottom: 8px;">📸 Instagram Reels</h4>
             <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
-              Target: <b id="pub-ig-target">@matteroffactimnothing</b>
+              Target: <b id="pub-ig-target">Not Connected</b>
             </p>
 
             <div class="form-group">
@@ -882,6 +882,8 @@
           gemEl.style.color = data.config.gemini_configured ? 'var(--accent-green)' : 'var(--accent-red)';
         }
         document.getElementById('side-account').textContent = data.config.instagram_account;
+        const pubIgEl = document.getElementById('pub-ig-target');
+        if (pubIgEl) pubIgEl.textContent = data.config.instagram_account;
         document.getElementById('cfg-ig-acc').textContent = data.config.instagram_account;
         document.getElementById('cfg-ig-dry').textContent = data.config.instagram_dry_run ? 'ENABLED (Safe)' : 'DISABLED (Live Mode)';
         document.getElementById('side-dryrun').textContent = data.config.instagram_dry_run ? 'ACTIVE' : 'OFF';
