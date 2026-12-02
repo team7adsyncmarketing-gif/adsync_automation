@@ -130,6 +130,14 @@ def init_catalog_schema():
             c.execute("ALTER TABLE video_catalog ADD COLUMN storage_url TEXT")
         except Exception:
             pass
+        try:
+            c.execute("ALTER TABLE video_catalog ADD COLUMN engine_used TEXT")
+        except Exception:
+            pass
+        try:
+            c.execute("ALTER TABLE video_catalog ADD COLUMN qc_json TEXT")
+        except Exception:
+            pass
         conn.commit()
 
 
@@ -221,6 +229,11 @@ def get_overview():
         c.execute("SELECT COUNT(*) FROM video_catalog WHERE approved = 1")
         approved_videos = c.fetchone()[0]
 
+    from dashboard.wan_provider import WanVideoProvider
+    wan_provider = WanVideoProvider()
+    wan_remaining = wan_provider.get_remaining_quota()
+    wan_limit = wan_provider.max_daily_limit
+
     return {
         "status": "online",
         "total_reels_analyzed": total_reels,
@@ -230,13 +243,39 @@ def get_overview():
         "approved_videos_count": approved_videos,
         "live_publications_count": live_pub,
         "dry_run_publications_count": dry_pub,
+        "wan_quota": {
+            "remaining": wan_remaining,
+            "limit": wan_limit,
+            "used": max(0, wan_limit - wan_remaining)
+        },
         "config": {
             "instagram_account": "@matteroffactimnothing" if "17841437451621623" in cfg.instagram_account_id else cfg.instagram_account_id,
             "instagram_dry_run": cfg.dry_run,
             "supabase_bucket": cfg.supabase_bucket,
-            "supabase_configured": bool(cfg.supabase_url and cfg.supabase_key)
+            "supabase_configured": bool(cfg.supabase_url and cfg.supabase_key),
+            "gemini_configured": bool(os.environ.get("GEMINI_API_KEY", "").strip())
         }
     }
+
+
+@app.get("/api/quota")
+def get_wan_quota():
+    """Returns remaining daily Wan 2.2 clip generations."""
+    from dashboard.wan_provider import WanVideoProvider
+    wp = WanVideoProvider()
+    rem = wp.get_remaining_quota()
+    return {
+        "remaining": rem,
+        "limit": wp.max_daily_limit,
+        "used": max(0, wp.max_daily_limit - rem)
+    }
+
+
+@app.post("/api/gemini/topic")
+def generate_gemini_topic(niche: str = "B2B Marketing & Agency Growth"):
+    """Uses Gemini AI to generate a fresh high-converting Reel topic and hashtags."""
+    director = AICreativeDirector()
+    return director.generate_topic_with_gemini(niche=niche)
 
 
 # =====================================================================
@@ -457,10 +496,14 @@ def list_videos():
 
 class CreateVideoRequest(BaseModel):
     topic: str
-    style: str = "stick-story"
+    style: str = "wan2-cinematic"
     voice: str = "am_puck"
     speed: float = 1.0
     music: str = "bed"
+    watermark: Optional[str] = "auto"
+    quality: Optional[str] = "cinematic"
+    outro: Optional[str] = "enabled"
+    upload_to_supabase: bool = False
 
 
 def get_clean_worker_url() -> Optional[str]:
@@ -511,41 +554,41 @@ def create_video_api(req: CreateVideoRequest):
             music=req.music
         )
         
-        # Build strategic caption copy from creative director outputs
+        # Build dynamic caption & hashtags via Gemini AI (with fallback)
         cta_text = res.get("cta") or "Contact AdSync Marketing for help with lead generation."
-        caption_copy = (
-            f"Why businesses get Instagram views but struggle to generate customers:\n\n"
-            f"Views don't pay your payroll. Conversions do. If you're tired of chasing empty double-taps "
-            f"and want a predictable client acquisition pipeline, let's fix your funnel.\n\n"
-            f"👉 {cta_text}\n\n"
-            f"#InstagramMarketing #LeadGeneration #MetaAds #MarketingAutomation #AdSync"
-        )
-        hashtags = ["InstagramMarketing", "LeadGeneration", "MetaAds", "MarketingAutomation", "AdSyncMarketing"]
+        social_copy = AICreativeDirector().generate_caption_and_hashtags(topic=req.topic, cta=cta_text)
+        hashtags = social_copy["hashtags"]
+        hashtag_line = " ".join(f"#{t}" for t in hashtags)
+        caption_copy = f"{social_copy['caption']}\n\n{hashtag_line}"
 
-        # Upload to Supabase Storage if configured (10.3)
+        # Upload to Supabase Storage only if explicitly requested (defaults to local only)
         storage_url = None
-        cfg = PublisherConfig.from_env()
-        if cfg.supabase_url and cfg.supabase_key:
-            try:
-                storage_client = SupabaseStorageClient(
-                    supabase_url=cfg.supabase_url,
-                    supabase_key=cfg.supabase_key,
-                    bucket_name=cfg.supabase_bucket
-                )
-                storage_url = storage_client.upload_file(
-                    local_path=res["video_path"],
-                    destination_path=f"reels/{res['video_name']}",
-                    content_type="video/mp4"
-                )
-            except Exception as sb_err:
-                print(f"[Notice] Supabase storage upload skipped/failed: {sb_err}")
+        if req.upload_to_supabase:
+            cfg = PublisherConfig.from_env()
+            if cfg.supabase_url and cfg.supabase_key:
+                try:
+                    storage_client = SupabaseStorageClient(
+                        supabase_url=cfg.supabase_url,
+                        supabase_key=cfg.supabase_key,
+                        bucket_name=cfg.supabase_bucket
+                    )
+                    storage_url = storage_client.upload_file(
+                        local_path=res["video_path"],
+                        destination_path=f"reels/{res['video_name']}",
+                        content_type="video/mp4"
+                    )
+                except Exception as sb_err:
+                    print(f"[Notice] Supabase storage upload skipped/failed: {sb_err}")
 
         # Register in catalog as unapproved
+        engine_used = res.get("engine_used", "wan-2.2")
+        qc_report = res.get("qc_report", {})
+
         with get_db() as conn:
             c = conn.cursor()
             c.execute("""
-                INSERT INTO video_catalog (video_id, video_name, file_path, storage_url, title, topic, style, caption, hashtags_json, approved)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+                INSERT INTO video_catalog (video_id, video_name, file_path, storage_url, title, topic, style, caption, hashtags_json, approved, engine_used, qc_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
                 ON CONFLICT(video_id) DO UPDATE SET
                     video_name = excluded.video_name,
                     file_path = excluded.file_path,
@@ -554,7 +597,9 @@ def create_video_api(req: CreateVideoRequest):
                     topic = excluded.topic,
                     style = excluded.style,
                     caption = excluded.caption,
-                    hashtags_json = excluded.hashtags_json
+                    hashtags_json = excluded.hashtags_json,
+                    engine_used = excluded.engine_used,
+                    qc_json = excluded.qc_json
             """, (
                 res["slug"],
                 res["video_name"],
@@ -564,7 +609,9 @@ def create_video_api(req: CreateVideoRequest):
                 req.topic,
                 req.style,
                 caption_copy,
-                json.dumps(hashtags)
+                json.dumps(hashtags),
+                engine_used,
+                json.dumps(qc_report)
             ))
             conn.commit()
 
@@ -577,6 +624,8 @@ def create_video_api(req: CreateVideoRequest):
             "storage_url": storage_url,
             "caption": caption_copy,
             "hashtags": hashtags,
+            "engine_used": engine_used,
+            "qc_report": qc_report,
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

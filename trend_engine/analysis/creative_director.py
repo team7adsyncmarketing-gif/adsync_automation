@@ -53,12 +53,16 @@ from .categorization import classify_reel_category, CATEGORY_TAXONOMY
 
 # Supported Faceless Shorts Rendering Styles
 VALID_STYLES = [
-    "stick-story",   # Survival steps, 'what would you do if', gold step cards
-    "deep-dive",     # 3D algorithmic mechanism & data flow
-    "inside-out",    # Flat 2D x-ray cutaway explainer
-    "tall-tale",     # Storytime breakdown, loophole, funny scaling lesson
-    "paper-atlas",   # Regional maps, territory journey
-    "night-file",    # Unsolved mystery, dark dramatic set
+    "stick-story",      # Survival steps, 'what would you do if', gold step cards
+    "deep-dive",        # 3D algorithmic mechanism & data flow
+    "inside-out",       # Flat 2D x-ray cutaway explainer
+    "tall-tale",        # Storytime breakdown, loophole, funny scaling lesson
+    "paper-atlas",      # Regional maps, territory journey
+    "night-file",       # Unsolved mystery, dark dramatic set
+    "wan2-cinematic",   # Wan 2.2 Open-Weight AI Cinematic Video (ZeroGPU)
+    "wan2-human-story", # Wan 2.2 Human Story Arc (Consistent Character & Scenario)
+    "wan2-3d-story",    # Wan 2.2 3D Animated Story (Pixar/Blender 3D Characters)
+    "wan2-2d-story",    # Wan 2.2 2D Illustrated Story (Clean 2D Cel-Shaded)
 ]
 
 # Supported Kokoro TTS Voices
@@ -274,6 +278,10 @@ class AICreativeDirector:
             "tall-tale": ("Stylized 2D cartoon characters operating in a sunny 3D world", "Pivoting camera orbit"),
             "paper-atlas": ("Handcrafted parchment maps with crimson routing ribbons", "Parchment fold transition"),
             "night-file": ("High-contrast single-source lighting with typewriter timestamps", "Shadow dissolve"),
+            "wan2-cinematic": ("Cinematic 3D tech & analytics environment with volumetric cyan lighting", "Dynamic Ken Burns push-in"),
+            "wan2-human-story": ("Photorealistic 35mm human story arc with consistent founder persona", "Cinematic cut with Ken Burns motion"),
+            "wan2-3d-story": ("Stylized 3D Pixar/Blender character animation in vibrant worlds", "Dynamic 3D camera push"),
+            "wan2-2d-story": ("Clean 2D cel-shaded illustrated animation with expressive motion", "Crisp 2D kinetic cut"),
         }
         visual_treatment, transition = treatment_map.get(style, ("Modern kinetic motion graphics", "Cut"))
 
@@ -297,14 +305,99 @@ class AICreativeDirector:
         )
 
     # =========================================================================
-    # 3. Script Generation & Speaking Pace Calibration
+    # 3. Script Generation & Speaking Pace Calibration (Gemini + Fallback)
     # =========================================================================
+
+    def _call_gemini_json(self, prompt_text: str, timeout: int = 20) -> Optional[Dict[str, Any]]:
+        """Calls Google Gemini API and parses a JSON response. Returns None on failure."""
+        import urllib.request
+        import urllib.error
+
+        try:
+            from dotenv import load_dotenv
+            root = Path(__file__).resolve().parent.parent.parent
+            load_dotenv(root / ".env")
+            load_dotenv(root / "trend_engine" / ".env")
+        except ImportError:
+            pass
+
+        api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+        if not api_key:
+            return None
+
+        payload = {
+            "contents": [{"parts": [{"text": prompt_text}]}],
+            "generationConfig": {
+                "temperature": 0.75,
+                "responseMimeType": "application/json"
+            }
+        }
+        body = json.dumps(payload).encode("utf-8")
+
+        for model_name in ["gemini-3-flash-preview", "gemini-flash-latest"]:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            req = urllib.request.Request(
+                url,
+                data=body,
+                headers={"Content-Type": "application/json"},
+                method="POST"
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    raw = json.loads(resp.read().decode("utf-8"))
+                text = raw["candidates"][0]["content"]["parts"][0]["text"].strip()
+                # Strip markdown fences if present
+                if text.startswith("```"):
+                    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.S).strip()
+                return json.loads(text)
+            except Exception as e:
+                print(f"[CreativeDirector] Gemini ({model_name}) notice: {e}")
+                continue
+        return None
+
+    def generate_topic_with_gemini(self, niche: str = "B2B Marketing & Agency Growth") -> Dict[str, Any]:
+        """Uses Gemini to brainstorm a high-converting Reel topic, hook, and hashtags."""
+        prompt = (
+            f"You are an elite short-form B2B marketing strategist for AdSync. "
+            f"Generate ONE punchy, high-converting Instagram Reel topic in the '{niche}' niche "
+            f"suited for a 16-20 second 3-scene human story video. "
+            f"Return JSON with exact keys: "
+            f'{{"topic": "short punchy title (max 12 words)", "hook": "opening 1-sentence hook", "hashtags": ["Tag1", "Tag2", "Tag3", "Tag4", "Tag5"]}}'
+        )
+        res = self._call_gemini_json(prompt)
+        if res and isinstance(res, dict) and res.get("topic"):
+            return res
+        return {
+            "topic": "Why Relying on Word-of-Mouth Quietly Caps Your Agency Growth",
+            "hook": "Most agencies starve when referrals dry up — here is how top teams fix it.",
+            "hashtags": ["AgencyGrowth", "LeadGeneration", "B2BMarketing", "ClientAcquisition", "AdSync"]
+        }
+
+    def generate_caption_and_hashtags(self, topic: str, cta: str = "") -> Dict[str, Any]:
+        """Uses Gemini to write a tailored Instagram caption and 5 topic-specific hashtags."""
+        prompt = (
+            f"Write a punchy, high-converting Instagram Reel caption and 5 relevant hashtags (without # prefix) "
+            f"for a short video about: '{topic}'. "
+            f"End the caption with this CTA: '{cta or 'Tap the link in bio to scale your pipeline.'}'. "
+            f"Return JSON with exact keys: "
+            f'{{"caption": "2-3 short punchy paragraphs", "hashtags": ["Tag1", "Tag2", "Tag3", "Tag4", "Tag5"]}}'
+        )
+        res = self._call_gemini_json(prompt)
+        if res and isinstance(res, dict) and res.get("caption") and isinstance(res.get("hashtags"), list):
+            clean_tags = [str(t).lstrip("#").strip() for t in res["hashtags"] if str(t).strip()][:6]
+            if clean_tags:
+                return {"caption": str(res["caption"]).strip(), "hashtags": clean_tags}
+        return {
+            "caption": f"{topic}\n\nMost businesses chase empty views instead of building a real client acquisition system.\n\n{cta or 'Tap the link in bio.'}",
+            "hashtags": ["LeadGeneration", "B2BMarketing", "AgencyGrowth", "MarketingAutomation", "AdSync"]
+        }
 
     def generate_script(
         self,
         decision: CreativeDecision
     ) -> Tuple[List[Dict[str, str]], float]:
         """Composes a high-converting script calibrated to the target duration.
+        Uses Gemini API when GEMINI_API_KEY is configured, with automatic template fallback.
         
         Returns:
             (script_lines, estimated_seconds)
@@ -312,6 +405,33 @@ class AICreativeDirector:
               - 'text': Narration spoken by local Kokoro TTS.
               - 'caps': 1-3 word bold sync captions with gold accents (e.g. 'STOP *BOOSTING | START *CONVERTING').
         """
+        topic = decision.topic
+        dur = decision.target_duration
+        pace = decision.speaking_pace  # ~2.5 words/sec
+        num_scenes = 4 if dur <= 35 else 5
+
+        gemini_prompt = (
+            f"Write a tight, natural, high-converting vertical short-form video script about: '{topic}'.\n"
+            f"Target audience: {decision.target_audience}.\n"
+            f"Tone: {decision.tone}.\n"
+            f"Number of scenes: {num_scenes} (Scene 1: Hook & Pain, Middle: Insight/Breakthrough, Final: Payoff & CTA '{decision.call_to_action}').\n"
+            f"Each scene must be 12-16 words of natural spoken English (no emojis, no hashtags in spoken text).\n"
+            f"Return JSON with exact structure:\n"
+            f'{{"lines": [{{"text": "spoken narration sentence", "caps": "SHORT *BADGE | KEY *PHRASE"}}]}}'
+        )
+        ai_res = self._call_gemini_json(gemini_prompt)
+        if ai_res and isinstance(ai_res.get("lines"), list) and len(ai_res["lines"]) >= 2:
+            cleaned_lines = []
+            for item in ai_res["lines"]:
+                txt = str(item.get("text", "")).strip()
+                caps = str(item.get("caps", "ADSYNC *INSIGHT")).strip()
+                if txt:
+                    cleaned_lines.append({"text": txt, "caps": caps})
+            if len(cleaned_lines) >= 2:
+                total_words = sum(len(l["text"].split()) for l in cleaned_lines)
+                est_dur = round((total_words / pace) + (len(cleaned_lines) * 0.26) + 1.35, 1)
+                print(f"[CreativeDirector] Gemini generated {len(cleaned_lines)}-scene script (~{est_dur}s)")
+                return cleaned_lines, est_dur
         topic = decision.topic
         dur = decision.target_duration
         pace = decision.speaking_pace  # ~2.5 words/sec

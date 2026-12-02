@@ -12,6 +12,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from trend_engine.analysis.creative_director import AICreativeDirector, CreativeBrief
+from dashboard.wan_provider import WanVideoProvider
+from dashboard.branding import BrandIdentityManager
+from dashboard.qc import VideoQualityController
+from dashboard.captions import build_animated_captions_ass
 
 SKILL_DIR = PROJECT_ROOT / ".agents" / "skills" / "faceless-shorts"
 SHORTS_OUT_DIR = PROJECT_ROOT / "output" / "shorts_projects"
@@ -232,6 +236,10 @@ def render_fast_marketing_video(proj_dir: Path, final_mp4: Path, script_data: Di
     except Exception:
         total_audio_dur = lines_timing[-1]["end"] + 1.0
 
+    # Auto-trim duration to narration end + 1.0s outro so video never hangs or loops dead music
+    narration_end = lines_timing[-1].get("end", 15.0) if lines_timing else 15.0
+    total_audio_dur = min(total_audio_dur, narration_end + 1.0)
+
     slides_dir = proj_dir / "fast_slides"
     slides_dir.mkdir(parents=True, exist_ok=True)
 
@@ -340,6 +348,257 @@ def render_fast_marketing_video(proj_dir: Path, final_mp4: Path, script_data: Di
     return False
 
 
+def render_wan_marketing_video(
+    proj_dir: Path,
+    final_mp4: Path,
+    script_data: Dict[str, Any],
+    topic: str,
+    visual_mode: str = "human-story"
+) -> bool:
+    """
+    Renders an AI-generated vertical video short using Wan 2.2 (14B Text-to-Video)
+    for visual scenes, composited with Kokoro narration, background audio, and glassmorphic captions.
+    Returns True if rendering succeeded, or False on any failure (triggering fallback).
+    """
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError:
+        return False
+
+    audio_file = proj_dir / "data" / "mix.wav"
+    if not audio_file.is_file():
+        audio_file = proj_dir / "data" / "narration.wav"
+    if not audio_file.is_file():
+        audio_file = proj_dir / "data" / "audio_bed.wav"
+        audio_file.parent.mkdir(parents=True, exist_ok=True)
+        fallback_dur = max(15.0, len(script_data.get("lines", [])) * 3.5)
+        subprocess.run([
+            "ffmpeg", "-y", "-f", "lavfi",
+            "-i", f"sine=frequency=220:beep_factor=2:duration={fallback_dur}",
+            "-c:a", "pcm_s16le", "-ar", "44100", str(audio_file)
+        ], capture_output=True)
+
+    # 1. Determine line timings & scenes
+    lines_file = proj_dir / "data" / "lines.json"
+    lines_timing = []
+    if lines_file.is_file():
+        try:
+            with open(lines_file, "r", encoding="utf-8") as f:
+                lines_timing = json.load(f).get("lines", [])
+        except Exception:
+            pass
+
+    script_lines = script_data.get("lines", [])
+    if not lines_timing and script_lines:
+        t = 0.4
+        for ln in script_lines:
+            txt = ln.get("text", "")
+            d = max(2.5, len(txt.split()) * 0.45)
+            lines_timing.append({"start": t, "end": t + d, "text": txt, "caps": ln.get("caps", "")})
+            t += d
+
+    if not lines_timing:
+        return False
+
+    try:
+        cmd_dur = ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(audio_file)]
+        dur_res = subprocess.run(cmd_dur, capture_output=True, text=True)
+        total_audio_dur = float(dur_res.stdout.strip())
+    except Exception:
+        total_audio_dur = lines_timing[-1]["end"] + 1.0
+
+    # Auto-trim duration to narration end + 1.0s outro so video never hangs or loops dead music
+    narration_end = lines_timing[-1].get("end", 15.0) if lines_timing else 15.0
+    total_audio_dur = min(total_audio_dur, narration_end + 1.0)
+
+    total_scenes = len(lines_timing)
+    provider = WanVideoProvider()
+    wan_clips_dir = proj_dir / "wan_clips"
+    wan_clips_dir.mkdir(parents=True, exist_ok=True)
+
+    # 2. Check for word-level timestamps to generate kinetic ASS subtitles
+    words_file = proj_dir / "data" / "words.json"
+    ass_subtitle_path = None
+    has_animated_captions = False
+
+    if words_file.is_file():
+        try:
+            with open(words_file, "r", encoding="utf-8") as wf:
+                words_data = json.load(wf)
+            if words_data:
+                ass_file = wan_clips_dir / "animated_captions.ass"
+                build_animated_captions_ass(words_data, ass_file)
+                if ass_file.is_file():
+                    ass_subtitle_path = ass_file
+                    has_animated_captions = True
+                    print(f"[WanRenderer] Built kinetic word-by-word captions: {ass_file.name}")
+        except Exception as e_ass:
+            print(f"[WanRenderer] Notice: Kinetic subtitles skipped due to: {e_ass}")
+
+    # 3. Plan and generate scene clips from Wan 2.2
+    # Dynamic quota allocation: allocate 1:1 unique clips per scene whenever quota permits
+    quota_left = provider.get_remaining_quota()
+    max_acts = min(total_scenes, max(1, quota_left))
+    act_map = {}
+    if max_acts >= total_scenes:
+        for idx in range(total_scenes):
+            act_map[idx] = idx
+    elif max_acts == 2:
+        for idx in range(total_scenes):
+            act_map[idx] = 0 if idx == 0 else 1
+    else:
+        for idx in range(total_scenes):
+            act_map[idx] = 0
+
+    distinct_acts = sorted(list(set(act_map.values())))
+    act_clip_files = {}
+
+    print(f"[WanRenderer] Planning {len(distinct_acts)} Wan 2.2 AI clip(s) for {total_scenes} scene(s)...")
+    for act_idx in distinct_acts:
+        rep_scenes = [i for i, a in act_map.items() if a == act_idx]
+        rep_scene_idx = rep_scenes[0]
+        rep_text = lines_timing[rep_scene_idx].get("text", "")
+
+        prompt = provider.build_scene_prompt(
+            topic=topic,
+            scene_text=rep_text,
+            scene_idx=act_idx,
+            total_scenes=len(distinct_acts),
+            visual_mode=visual_mode
+        )
+        clip_path = wan_clips_dir / f"act_{act_idx}.mp4"
+
+        print(f"[WanRenderer] Requesting Act {act_idx + 1}/{len(distinct_acts)} clip from Wan 2.2 ZeroGPU...")
+        clip = provider.generate_scene_clip(
+            prompt=prompt,
+            duration=4.0,
+            output_path=clip_path,
+            inference_steps=4
+        )
+        if not clip or not clip.is_file():
+            print(f"[WanRenderer] Wan 2.2 clip generation failed for act {act_idx}. Triggering fallback.")
+            return False
+        act_clip_files[act_idx] = clip
+
+    # 3. Build scene composite MP4s with captions and branding overlays
+    branding = BrandIdentityManager()
+    topic_title = topic.upper()
+    scene_mp4s = []
+
+    for idx, item in enumerate(lines_timing):
+        st = item.get("start", 0.0)
+        next_st = lines_timing[idx + 1]["start"] if idx + 1 < len(lines_timing) else total_audio_dur
+        dur = max(1.0, next_st - st)
+        is_final = (idx == total_scenes - 1)
+
+        badge_text = item.get("caps", "").split("|")[0].replace("*", "").strip()
+        if not badge_text:
+            badge_text = "HOOK & PROBLEM" if idx == 0 else ("CONVERSION PAYOFF" if is_final else f"KEY INSIGHT {idx + 1}")
+
+        overlay_img = branding.draw_scene_overlay(
+            scene_idx=idx,
+            total_scenes=total_scenes,
+            topic=topic_title,
+            scene_text=item.get("text", ""),
+            badge_text=badge_text,
+            is_final_scene=is_final,
+            animated_captions=has_animated_captions
+        )
+        overlay_path = wan_clips_dir / f"overlay_{idx:03d}.png"
+        overlay_img.save(overlay_path)
+
+        act_id = act_map.get(idx, 0)
+        source_clip = act_clip_files[act_id]
+        scene_mp4 = wan_clips_dir / f"scene_{idx:03d}.mp4"
+
+        # Dynamic camera choreography (Ken Burns push-in & cinematic tracking)
+        # Keeps viewers engaged and prevents footage from ever feeling static or frozen
+        if idx == 0:
+            # Hook scene: Dynamic forward push-in to grab immediate viewer attention
+            scale_expr = "w='trunc(1080*(1+0.04*t)/2)*2':h='trunc(1920*(1+0.04*t)/2)*2'"
+            crop_expr = "crop=1080:1920:x='(in_w-out_w)/2':y='(in_h-out_h)/2'"
+        elif is_final:
+            # Payoff/CTA scene: Strong energetic zoom-in towards the resolution
+            scale_expr = "w='trunc(1080*(1+0.045*t)/2)*2':h='trunc(1920*(1+0.045*t)/2)*2'"
+            crop_expr = "crop=1080:1920:x='(in_w-out_w)/2':y='(in_h-out_h)/2'"
+        else:
+            # Body/Agitation scenes: Cinematic tracking with subtle lateral drift & gentle zoom
+            scale_expr = "w='trunc(1080*(1.06+0.02*t)/2)*2':h='trunc(1920*(1.06+0.02*t)/2)*2'"
+            crop_expr = "crop=1080:1920:x='(in_w-out_w)/2 + 16*sin(t*1.2)':y='(in_h-out_h)/2'"
+
+        # Smooth cinematic timing: avoid abrupt resetting loops by gently scaling PTS and cloning final frame
+        clip_dur = 4.0625
+        pts_scale = min(1.25, max(1.0, dur / clip_dur))
+        effective_dur = clip_dur * pts_scale
+        hold_time = max(0.0, dur - effective_dur) + 0.5
+        base_v = f"[0:v]setpts={pts_scale:.4f}*PTS,tpad=stop_mode=clone:stop_duration={hold_time:.2f}"
+
+        filter_str = (
+            f"{base_v},scale=eval=frame:{scale_expr},{crop_expr},"
+            "unsharp=5:5:0.8:5:5:0.0,eq=contrast=1.05:saturation=1.06,setsar=1[bg];"
+            "[bg][1:v]overlay=0:0[v]"
+        )
+
+        cmd_scene = [
+            "ffmpeg", "-y",
+            "-i", str(source_clip),
+            "-i", str(overlay_path),
+            "-filter_complex", filter_str,
+            "-map", "[v]",
+            "-t", f"{dur:.3f}",
+            "-r", "25",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22",
+            "-pix_fmt", "yuv420p",
+            str(scene_mp4)
+        ]
+        res_scene = subprocess.run(cmd_scene, capture_output=True, text=True)
+        if res_scene.returncode != 0 or not scene_mp4.is_file():
+            print(f"[WanRenderer] FFmpeg composite failed for scene {idx}: {res_scene.stderr}")
+            return False
+
+        scene_mp4s.append(scene_mp4)
+
+    # 4. Concatenate scene MP4s and merge with audio
+    concat_txt = wan_clips_dir / "scenes_concat.txt"
+    with open(concat_txt, "w", encoding="utf-8") as f:
+        for p in scene_mp4s:
+            p_posix = p.resolve().as_posix()
+            f.write(f"file '{p_posix}'\n")
+
+    final_mp4.parent.mkdir(parents=True, exist_ok=True)
+    if has_animated_captions and ass_subtitle_path and ass_subtitle_path.is_file():
+        ass_escaped = str(ass_subtitle_path.resolve()).replace("\\", "/").replace(":", "\\:")
+        cmd_final = [
+            "ffmpeg", "-y",
+            "-f", "concat", "-safe", "0", "-i", str(concat_txt),
+            "-i", str(audio_file),
+            "-filter_complex", f"[0:v]ass='{ass_escaped}'[v]",
+            "-map", "[v]",
+            "-map", "1:a",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22",
+            "-c:a", "aac", "-b:a", "192k",
+            "-shortest",
+            str(final_mp4)
+        ]
+    else:
+        cmd_final = [
+            "ffmpeg", "-y",
+            "-f", "concat", "-safe", "0", "-i", str(concat_txt),
+            "-i", str(audio_file),
+            "-c:v", "copy",
+            "-c:a", "aac", "-b:a", "192k",
+            "-shortest",
+            str(final_mp4)
+        ]
+    res_final = subprocess.run(cmd_final, capture_output=True, text=True)
+    if res_final.returncode == 0 and final_mp4.is_file() and final_mp4.stat().st_size > 10000:
+        print(f"[WanRenderer] Video generated successfully: {final_mp4} ({final_mp4.stat().st_size / 1024:.1f} KB)")
+        return True
+
+    print(f"[WanRenderer] Final concat failed: {res_final.stderr}")
+    return False
+
+
 def generate_short(
     topic: str,
     style: str = "stick-story",
@@ -377,11 +636,12 @@ def generate_short(
     chosen_music = brief.decisions.music or music
 
     # 2. Initialize project workspace from style
+    base_style_for_init = "stick-story" if chosen_style in ["wan2-cinematic", "wan2-human-story", "wan2-3d-story", "wan2-2d-story"] else chosen_style
     new_video_script = SKILL_DIR / "scripts" / "new_video.py"
     cmd_init = [
         sys.executable,
         str(new_video_script),
-        chosen_style,
+        base_style_for_init,
         slug,
         "--dir",
         str(SHORTS_OUT_DIR)
@@ -421,17 +681,24 @@ def generate_short(
     build_shots_for_project(proj_dir, chosen_style, chosen_lines, brief)
 
     # 5. Generate Audio & Timestamps
-    py_bin = str(VENV_PYTHON) if VENV_PYTHON.is_file() else sys.executable
+    py_cmd = SKILL_DIR / "scripts" / "py.cmd"
+    if py_cmd.is_file() and os.name == "nt":
+        exec_prefix = ["cmd.exe", "/c", str(py_cmd)]
+    elif VENV_PYTHON.is_file():
+        exec_prefix = [str(VENV_PYTHON)]
+    else:
+        exec_prefix = [sys.executable]
+
     voice_script = SKILL_DIR / "scripts" / "voice.py"
     words_script = SKILL_DIR / "scripts" / "words.py"
 
     try:
-        subprocess.run([py_bin, str(voice_script), str(proj_dir)], capture_output=True, text=True, timeout=45)
+        subprocess.run(exec_prefix + [str(voice_script), str(proj_dir)], capture_output=True, text=True, timeout=45)
     except Exception as v_err:
         print(f"[Generator] Voice generation notice: {v_err}")
 
     try:
-        subprocess.run([py_bin, str(words_script), str(proj_dir)], capture_output=True, text=True, timeout=45)
+        subprocess.run(exec_prefix + [str(words_script), str(proj_dir)], capture_output=True, text=True, timeout=45)
     except Exception as w_err:
         print(f"[Generator] Word timing notice: {w_err}")
 
@@ -439,22 +706,55 @@ def generate_short(
     mix_script = proj_dir / "tools" / "mix.py"
     if mix_script.is_file():
         try:
-            subprocess.run([py_bin, str(mix_script), str(proj_dir)], capture_output=True, text=True, timeout=20)
+            subprocess.run(exec_prefix + [str(mix_script), str(proj_dir)], capture_output=True, text=True, timeout=20)
         except Exception:
             pass
 
-    # 7. Render MP4: Ultra-fast FFmpeg marketing video engine (<5s)
+    # 7. Render MP4: Wan 2.2 AI Video Engine with automatic Fast FFmpeg fallback
     mp4_name = f"{slug}.mp4"
     final_mp4 = VIDEOS_OUT_DIR / mp4_name
 
     rendered = False
-    try:
-        rendered = render_fast_marketing_video(proj_dir, final_mp4, script_data)
-    except Exception as fast_err:
-        print(f"[Generator] Fast render error: {fast_err}")
+    engine_used = "fast-slide-fallback"
+
+    if chosen_style in ["wan2-cinematic", "wan2-human-story", "wan2-3d-story", "wan2-2d-story"]:
+        mode_map = {
+            "wan2-human-story": "human-story",
+            "wan2-3d-story": "3d-story",
+            "wan2-2d-story": "2d-story",
+            "wan2-cinematic": "tech",
+        }
+        v_mode = mode_map.get(chosen_style, "human-story")
+        print(f"[Generator] Rendering with Wan 2.2 AI Video engine ({slug}) [Mode: {v_mode}]...")
+        try:
+            rendered = render_wan_marketing_video(
+                proj_dir,
+                final_mp4,
+                script_data,
+                topic=brief.topic,
+                visual_mode=v_mode
+            )
+            if rendered:
+                engine_used = f"wan-2.2-{v_mode}"
+        except Exception as wan_err:
+            print(f"[Generator] Wan 2.2 render exception: {wan_err}. Triggering fallback.")
+            rendered = False
+
+    if not rendered:
+        print(f"[Generator] Rendering via Fast FFmpeg/Pillow fallback engine ({slug})...")
+        try:
+            rendered = render_fast_marketing_video(proj_dir, final_mp4, script_data)
+            engine_used = "fast-slide-fallback"
+        except Exception as fast_err:
+            print(f"[Generator] Fast render error: {fast_err}")
 
     if not final_mp4.is_file() or final_mp4.stat().st_size < 1000:
         raise RuntimeError("Video rendering failed to generate an MP4 file.")
+
+    # 8. Automated Quality Control (QC) inspection
+    qc = VideoQualityController()
+    qc_report = qc.inspect_video(final_mp4, engine_used=engine_used)
+    print(f"[Generator] Quality Control: Passed={qc_report['passed']} (Engine: {engine_used})")
 
     return {
         "slug": slug,
@@ -468,5 +768,7 @@ def generate_short(
         "cta": brief.decisions.call_to_action,
         "script_path": str(script_path),
         "brief_path": str(brief_path),
+        "engine_used": engine_used,
+        "qc_report": qc_report,
     }
 

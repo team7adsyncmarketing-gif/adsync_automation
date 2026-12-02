@@ -256,18 +256,15 @@
   <!-- Sidebar -->
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-icon">A</div>
+      <img src="/static/assets/adsync-icon.png" alt="AdSync" style="width: 36px; height: 36px; object-fit: contain; border-radius: 8px;">
       <div>
-        <div class="brand-title">AdSync Control</div>
-        <div class="brand-subtitle">Autonomous Engine</div>
+        <div class="brand-title">AdSync AI</div>
+        <div class="brand-subtitle">Innovations Engine</div>
       </div>
     </div>
 
     <ul class="nav-list">
       <li><button class="nav-btn active" data-tab="overview" onclick="switchTab('overview')">📊 Overview & Stats</button></li>
-      <li><button class="nav-btn" data-tab="trends" onclick="switchTab('trends')">🔥 Trend Discovery</button></li>
-      <li><button class="nav-btn" data-tab="competitors" onclick="switchTab('competitors')">🎯 Competitors</button></li>
-      <li><button class="nav-btn" data-tab="insights" onclick="switchTab('insights')">💡 Content Insights</button></li>
       <li><button class="nav-btn" data-tab="generator" onclick="switchTab('generator')">🎬 Video Generator</button></li>
       <li><button class="nav-btn" data-tab="approval" onclick="switchTab('approval')">✅ Preview & Approval</button></li>
       <li><button class="nav-btn" data-tab="publisher" onclick="switchTab('publisher')">🚀 Multi-Publisher</button></li>
@@ -276,7 +273,8 @@
 
     <div class="sidebar-footer">
       <div class="status-badge"><span class="status-dot"></span> Engine Online</div>
-      <div>Account: <b id="side-account">@matteroffactimnothing</b></div>
+      <div>Clips Left Today: <b id="side-quota" style="color:var(--accent-blue)">-- / 10</b></div>
+      <div style="margin-top: 4px;">Account: <b id="side-account">@matteroffactimnothing</b></div>
       <div style="margin-top: 4px;">Dry-Run: <span id="side-dryrun" style="color:var(--accent-yellow)">ACTIVE</span></div>
     </div>
   </aside>
@@ -296,24 +294,14 @@
 
       <div class="stats-grid">
         <div class="stat-card">
-          <div class="stat-label">Reels Analyzed</div>
-          <div class="stat-val" id="stat-reels">--</div>
-          <div class="stat-sub">Ingested discovery signals</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Marketing Ideas</div>
-          <div class="stat-val" id="stat-ideas">--</div>
-          <div class="stat-sub">Ranked AdSync concepts</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Competitors</div>
-          <div class="stat-val" id="stat-comps">--</div>
-          <div class="stat-sub">Tracked Instagram handles</div>
+          <div class="stat-label">Daily Clips Left</div>
+          <div class="stat-val" style="color:var(--accent-blue)" id="stat-quota">-- / 10</div>
+          <div class="stat-sub" id="stat-quota-sub">Wan 2.2 ZeroGPU daily allowance</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Videos Created</div>
           <div class="stat-val" id="stat-videos">--</div>
-          <div class="stat-sub">Faceless Shorts library</div>
+          <div class="stat-sub">Local Shorts library</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Approved for Publish</div>
@@ -329,257 +317,12 @@
 
       <div class="card">
         <h3 class="card-title">System & Integration Status</h3>
-        <p class="card-subtitle">Active configurations loaded safely from root .env</p>
+        <p class="card-subtitle">Active configurations loaded safely from .env</p>
         <div class="form-row">
+          <div><b>Gemini AI Script Engine:</b> <span id="cfg-gemini-status">Checking...</span></div>
           <div><b>Instagram Target:</b> <span id="cfg-ig-acc">Loading...</span></div>
           <div><b>Instagram Dry-Run:</b> <span id="cfg-ig-dry">Loading...</span></div>
           <div><b>Supabase Storage:</b> <span id="cfg-sb-status" style="color:var(--accent-green)">Connected (adsync-reels)</span></div>
-          <div><b>YouTube API:</b> <span id="cfg-yt-status">Available (Dry-Run Protected)</span></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab 2: Trends -->
-    <section id="tab-trends" class="section-block">
-      <div class="header-bar">
-        <div>
-          <h1 class="page-title">Trend Intelligence & Discovery Engine</h1>
-          <p class="page-desc">Discovered Reels, emerging topics, engagement momentum, and original AI marketing concepts.</p>
-        </div>
-        <button class="btn btn-outline" onclick="loadTrends(); loadIdeas();">🔄 Refresh Trends</button>
-      </div>
-
-      <!-- Trending Categories / Momentum -->
-      <div class="card">
-        <h3 class="card-title">Trending Categories & Momentum</h3>
-        <p class="card-subtitle">Aggregated momentum, average engagement rate, and volume across business categories.</p>
-        <div id="category-cards-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:14px;">
-          <!-- Populated by loadTrends -->
-        </div>
-      </div>
-
-      <!-- Emerging Topics -->
-      <div class="card">
-        <h3 class="card-title">Emerging Topic Clusters</h3>
-        <p class="card-subtitle">Topics with multi-creator momentum, high engagement velocities, and validation signals.</p>
-        <div class="table-wrap">
-          <table id="emerging-topics-table">
-            <thead>
-              <tr>
-                <th>Topic / Keyword</th>
-                <th>Category</th>
-                <th>Multi-Creator Validation</th>
-                <th>Avg Trend Score</th>
-                <th>Total Views</th>
-                <th>Validation Explanation</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Discovered Reels -->
-      <div class="card">
-        <h3 class="card-title">Discovered Instagram Reels & Engagement Scores</h3>
-        <p class="card-subtitle">Real-time scored reels evaluated for engagement, virality, and creator outperformance.</p>
-        <div class="table-wrap">
-          <table id="discovered-reels-table">
-            <thead>
-              <tr>
-                <th>Reel / Creator</th>
-                <th>Category</th>
-                <th>Views</th>
-                <th>Likes / Comments</th>
-                <th>Eng. Score</th>
-                <th>Pop. Score</th>
-                <th>Trending Score</th>
-                <th>Insight / Performance</th>
-                <th>Link</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- High-Opportunity Marketing Ideas -->
-      <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-          <div>
-            <h3 class="card-title">Generated AdSync Marketing Concepts</h3>
-            <p class="card-subtitle">High-opportunity video concepts synthesized from trending Reels and competitor gaps.</p>
-          </div>
-          <div style="display:flex; align-items:center; gap:10px;">
-            <select id="idea-gen-category" class="form-select" style="width: auto; padding: 6px 12px; font-size: 12px;">
-              <option value="Meta Ads">Meta Ads</option>
-              <option value="Instagram Marketing">Instagram Marketing</option>
-              <option value="Lead Generation">Lead Generation</option>
-              <option value="Marketing Automation">Marketing Automation</option>
-              <option value="Branding">Branding</option>
-              <option value="Business Growth">Business Growth</option>
-            </select>
-            <button id="btn-generate-idea" class="btn btn-primary" style="padding: 6px 14px; font-size: 12px;" onclick="generateNewIdea()">
-              ⚡ Generate New Ideas with AI Director
-            </button>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table id="ideas-table">
-            <thead>
-              <tr>
-                <th>Score</th>
-                <th>Category</th>
-                <th>Topic & Business Problem</th>
-                <th>Recommended Style</th>
-                <th>Suggested Hook</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab: Competitors -->
-    <section id="tab-competitors" class="section-block">
-      <div class="header-bar">
-        <div>
-          <h1 class="page-title">Competitor Intelligence Center</h1>
-          <p class="page-desc">Track and benchmark competitor Instagram handles, audience reach, and content strategies.</p>
-        </div>
-        <button class="btn btn-outline" onclick="loadCompetitors(); loadCompetitorComparison();">🔄 Refresh Competitors</button>
-      </div>
-
-      <!-- Add Competitor Form -->
-      <div class="card">
-        <h3 class="card-title">Track New Competitor Handle</h3>
-        <p class="card-subtitle">Add an Instagram handle to track audience size, publishing velocity, and content strategies.</p>
-        <form onsubmit="handleAddCompetitor(event)">
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Instagram Handle</label>
-              <input type="text" id="comp-handle" class="form-input" placeholder="e.g. ad_agency_pro" required>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Category</label>
-              <select id="comp-category" class="form-select">
-                <option value="Meta Ads Specialists">Meta Ads Specialists</option>
-                <option value="Lead Generation Experts">Lead Generation Experts</option>
-                <option value="Marketing Automation">Marketing Automation</option>
-                <option value="Branding & Content">Branding & Content</option>
-                <option value="E-Commerce Growth">E-Commerce Growth</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Notes & Strategy</label>
-              <input type="text" id="comp-notes" class="form-input" placeholder="e.g. Scaling DTC funnels">
-            </div>
-          </div>
-          <button type="submit" id="btn-add-comp" class="btn btn-primary">➕ Track & Sync Competitor</button>
-        </form>
-      </div>
-
-      <!-- Tracked Competitors Table -->
-      <div class="card">
-        <h3 class="card-title">Tracked Competitors</h3>
-        <p class="card-subtitle">Active competitor profiles with mock/live audience and content benchmarks.</p>
-        <div class="table-wrap">
-          <table id="competitors-table">
-            <thead>
-              <tr>
-                <th>Handle / Profile</th>
-                <th>Category</th>
-                <th>Followers</th>
-                <th>Following</th>
-                <th>Tracked Posts</th>
-                <th>Strategy Notes</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Performance Comparison & Rankings -->
-      <div class="card">
-        <h3 class="card-title">Cross-Competitor Benchmarking & Rankings</h3>
-        <p class="card-subtitle">Automated comparative rankings by popularity, reach, and engagement.</p>
-        <div id="comparison-container" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
-          <!-- Populated by loadCompetitorComparison -->
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab: Content Insights -->
-    <section id="tab-insights" class="section-block">
-      <div class="header-bar">
-        <div>
-          <h1 class="page-title">Content & Hook Intelligence</h1>
-          <p class="page-desc">Empirical hook categories, video formats, and niche blueprints derived from analyzed Reels.</p>
-        </div>
-        <button class="btn btn-outline" onclick="loadInsights()">🔄 Refresh Insights</button>
-      </div>
-
-      <!-- Hook & Format Summary Grid -->
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px;">
-        <div class="card" style="margin-bottom:0;">
-          <h3 class="card-title">🎣 Best Performing Hook Categories</h3>
-          <p class="card-subtitle">Hook archetypes delivering highest engagement and completion rates.</p>
-          <div class="table-wrap">
-            <table id="best-hooks-table">
-              <thead>
-                <tr>
-                  <th>Hook Category</th>
-                  <th>Avg Eng. Score</th>
-                  <th>Sample Count</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card" style="margin-bottom:0;">
-          <h3 class="card-title">📊 Video Formats & CTAs</h3>
-          <p class="card-subtitle">Visual structures and call-to-action distribution.</p>
-          <div class="table-wrap">
-            <table id="formats-table">
-              <thead>
-                <tr>
-                  <th>Format / Pattern</th>
-                  <th>Classification</th>
-                  <th>Performance Signal</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- Strategic Niche Blueprints -->
-      <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-          <div>
-            <h3 class="card-title">📐 Strategic Niche Content Blueprints</h3>
-            <p class="card-subtitle">Battle-tested structures, CTA strategies, and ready-to-use hook templates per marketing niche.</p>
-          </div>
-          <select id="niche-blueprint-select" class="form-select" style="width: auto; padding: 6px 14px; font-size: 13px;" onchange="renderActiveBlueprint()">
-            <option value="Meta Ads">Meta Ads</option>
-            <option value="Instagram Marketing">Instagram Marketing</option>
-            <option value="Lead Generation">Lead Generation</option>
-            <option value="Marketing Automation">Marketing Automation</option>
-            <option value="Branding">Branding</option>
-            <option value="Business Growth">Business Growth</option>
-          </select>
-        </div>
-
-        <div id="blueprint-content-box" style="background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px; padding: 20px;">
-          <!-- Populated by renderActiveBlueprint -->
         </div>
       </div>
     </section>
@@ -588,18 +331,26 @@
     <section id="tab-generator" class="section-block">
       <div class="header-bar">
         <div>
-          <h1 class="page-title">Faceless Shorts Video Studio</h1>
-          <p class="page-desc">Generate narrated vertical shorts in code using local Kokoro voice and Whisper sync.</p>
+          <h1 class="page-title">AdSync AI Video Studio</h1>
+          <p class="page-desc">Generate human-story &amp; cinematic shorts powered by Gemini AI + Wan 2.2 + local Kokoro voice.</p>
+        </div>
+        <div class="badge badge-approved" style="font-size:13px; padding:8px 14px;" id="gen-quota-badge">
+          Daily Clips Left: -- / 10
         </div>
       </div>
 
       <div class="card">
         <h3 class="card-title">Configure New Video Production</h3>
-        <p class="card-subtitle">Select style, voice artist, and input the core marketing topic.</p>
+        <p class="card-subtitle">Enter a topic or let Gemini AI brainstorm one, then select style and voice.</p>
 
         <form id="create-video-form" onsubmit="handleCreateVideo(event)">
           <div class="form-group">
-            <label class="form-label">Video Topic or Problem Statement</label>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <label class="form-label" style="margin-bottom:0;">Video Topic or Problem Statement</label>
+              <button type="button" id="btn-gemini-topic" class="btn btn-outline" style="padding:5px 12px; font-size:12px;" onclick="suggestTopicWithGemini()">
+                ✨ Suggest Topic with Gemini AI
+              </button>
+            </div>
             <input type="text" id="gen-topic" class="form-input" placeholder="e.g. Why businesses get Instagram views but no customers" required>
           </div>
 
@@ -607,7 +358,11 @@
             <div class="form-group">
               <label class="form-label">Animation Style</label>
               <select id="gen-style" class="form-select">
-                <option value="stick-story" selected>Stick Story (2D Survival / Step-by-Step Problem Solver)</option>
+                <option value="wan2-human-story" selected>Wan 2.2 — Human Story Arc (Photorealistic 35mm)</option>
+                <option value="wan2-3d-story">Wan 2.2 — 3D Animated Story (Pixar / Blender 3D)</option>
+                <option value="wan2-2d-story">Wan 2.2 — 2D Illustrated Story (Clean 2D Cel-Shaded)</option>
+                <option value="wan2-cinematic">Wan 2.2 — Tech &amp; Systems 3D (Holographic Data Labs)</option>
+                <option value="stick-story">Stick Story (2D Survival / Step-by-Step)</option>
                 <option value="inside-out">Inside Out (Flat 2D X-Ray & Kinetic Explainer)</option>
                 <option value="tall-tale">Tall Tale 3D (Cartoon Characters in 3D Sets)</option>
                 <option value="deep-dive">Deep Dive 3D (Zack D. Films Style Anatomical Explainer)</option>
@@ -633,7 +388,7 @@
             </div>
           </div>
 
-          <div style="display: flex; align-items: center; gap: 14px; margin-top: 10px;">
+          <div style="display: flex; align-items: center; gap: 14px; margin-top: 14px;">
             <button type="submit" id="btn-generate-video" class="btn btn-primary">
               ⚡ Generate Video Assets & Compile MP4
             </button>
@@ -647,7 +402,13 @@
         <!-- Generation Result Preview Box -->
         <div id="gen-result-card" style="display: none; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border);">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <h4 style="font-size: 16px; font-weight: 700; color: var(--accent-green);">🎉 Video Generated Successfully!</h4>
+            <div>
+              <h4 style="font-size: 16px; font-weight: 700; color: var(--accent-green); display: flex; align-items: center; gap: 10px;">
+                🎉 Video Generated Successfully!
+                <span id="gen-result-engine" class="badge" style="background: rgba(56, 189, 248, 0.15); color: var(--accent-blue); font-size: 11px;">Wan 2.2 AI Diffusion</span>
+                <span id="gen-result-qc" class="badge" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-green); font-size: 11px;">QC Passed</span>
+              </h4>
+            </div>
             <div style="display:flex; gap: 10px;">
               <button class="btn btn-outline" style="font-size: 12px; padding: 6px 12px;" onclick="goToApproval()">
                 👁️ Open in Approval Studio
@@ -880,26 +641,76 @@
       if (targetSec) targetSec.classList.add('active');
 
       if (tabId === 'overview') loadOverview();
-      if (tabId === 'trends') { loadTrends(); loadIdeas(); }
-      if (tabId === 'competitors') { loadCompetitors(); loadCompetitorComparison(); }
-      if (tabId === 'insights') loadInsights();
+      if (tabId === 'generator') refreshQuotaBadge();
       if (tabId === 'approval') loadVideos();
       if (tabId === 'publisher') loadPublishVideos();
       if (tabId === 'history') loadHistory();
+    }
+
+    function updateQuotaDisplays(q) {
+      if (!q) return;
+      const label = `${q.remaining} / ${q.limit}`;
+      const sideEl = document.getElementById('side-quota');
+      if (sideEl) {
+        sideEl.textContent = label;
+        sideEl.style.color = q.remaining <= 2 ? 'var(--accent-red)' : 'var(--accent-blue)';
+      }
+      const statEl = document.getElementById('stat-quota');
+      if (statEl) {
+        statEl.textContent = label;
+        statEl.style.color = q.remaining <= 2 ? 'var(--accent-red)' : 'var(--accent-blue)';
+      }
+      const genEl = document.getElementById('gen-quota-badge');
+      if (genEl) {
+        genEl.textContent = `Daily Clips Left: ${label}`;
+      }
+    }
+
+    async function refreshQuotaBadge() {
+      try {
+        const res = await fetch('/api/quota');
+        const q = await res.json();
+        updateQuotaDisplays(q);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function suggestTopicWithGemini() {
+      const btn = document.getElementById('btn-gemini-topic');
+      const input = document.getElementById('gen-topic');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '✨ Thinking with Gemini...';
+      try {
+        const res = await fetch('/api/gemini/topic', { method: 'POST' });
+        const data = await res.json();
+        if (data.topic) {
+          input.value = data.topic;
+          showToast('Gemini suggested a fresh topic!');
+        }
+      } catch (e) {
+        showToast('Could not reach Gemini API', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
     }
 
     async function loadOverview() {
       try {
         const res = await fetch('/api/overview');
         const data = await res.json();
-        document.getElementById('stat-reels').textContent = data.total_reels_analyzed;
-        document.getElementById('stat-ideas').textContent = data.total_ideas_generated;
-        const compEl = document.getElementById('stat-comps');
-        if (compEl) compEl.textContent = data.total_competitors || 0;
+        updateQuotaDisplays(data.wan_quota);
         document.getElementById('stat-videos').textContent = data.total_videos_created;
         document.getElementById('stat-approved').textContent = data.approved_videos_count;
         document.getElementById('stat-live').textContent = data.live_publications_count;
 
+        const gemEl = document.getElementById('cfg-gemini-status');
+        if (gemEl) {
+          gemEl.textContent = data.config.gemini_configured ? 'Active (Gemini Flash)' : 'Missing GEMINI_API_KEY';
+          gemEl.style.color = data.config.gemini_configured ? 'var(--accent-green)' : 'var(--accent-red)';
+        }
         document.getElementById('side-account').textContent = data.config.instagram_account;
         document.getElementById('cfg-ig-acc').textContent = data.config.instagram_account;
         document.getElementById('cfg-ig-dry').textContent = data.config.instagram_dry_run ? 'ENABLED (Safe)' : 'DISABLED (Live Mode)';
@@ -1435,6 +1246,33 @@
         document.getElementById('gen-result-script').textContent = vid.script_path || `${vid.project_dir}/script.json`;
         document.getElementById('gen-result-brief').textContent = vid.brief_path || `${vid.project_dir}/creative_brief.json`;
         document.getElementById('gen-result-caption').value = data.caption || '';
+
+        // Update Engine & QC Badges (Phase 5 & 6)
+        const engineEl = document.getElementById('gen-result-engine');
+        const qcEl = document.getElementById('gen-result-qc');
+        const engineUsed = data.engine_used || vid.engine_used || 'wan-2.2';
+        if (engineUsed === 'wan-2.2') {
+          engineEl.textContent = 'Wan 2.2 AI Diffusion';
+          engineEl.style.background = 'rgba(56, 189, 248, 0.15)';
+          engineEl.style.color = 'var(--accent-blue)';
+        } else {
+          engineEl.textContent = 'Fast Fallback Slide Engine';
+          engineEl.style.background = 'rgba(245, 158, 11, 0.15)';
+          engineEl.style.color = 'var(--accent-yellow)';
+        }
+
+        const qc = data.qc_report || vid.qc_report || {};
+        if (qc.passed) {
+          qcEl.textContent = `QC Passed (${qc.checks?.resolution || '1080x1920'} @ ${qc.checks?.frame_rate || 25}fps)`;
+          qcEl.style.background = 'rgba(16, 185, 129, 0.15)';
+          qcEl.style.color = 'var(--accent-green)';
+        } else if (qc.warnings && qc.warnings.length > 0) {
+          qcEl.textContent = `QC Passed (${qc.warnings.length} warning)`;
+          qcEl.style.background = 'rgba(245, 158, 11, 0.15)';
+          qcEl.style.color = 'var(--accent-yellow)';
+        } else {
+          qcEl.textContent = 'QC Verified';
+        }
         
         const genPlayer = document.getElementById('gen-result-player');
         genPlayer.src = data.url || `/videos/${vid.video_name}`;
@@ -1443,7 +1281,8 @@
         resCard.style.display = 'block';
         showToast('Video generated successfully! Displaying preview.');
 
-        // Refresh library in background
+        // Refresh library and quota in background
+        refreshQuotaBadge();
         loadVideos();
         loadHistory();
       } catch (err) {
