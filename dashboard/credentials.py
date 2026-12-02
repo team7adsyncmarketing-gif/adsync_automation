@@ -1,20 +1,121 @@
-"""Live API credential validators for Instagram Graph API and YouTube Data API v3."""
+"""Live API credential storage and validators for Instagram Graph API and YouTube Data API v3."""
+import os
 import json
+import sqlite3
 import urllib.request
 import urllib.error
-from typing import Dict, Any
+from pathlib import Path
+from typing import Dict, Any, Optional
 
 from publisher.config import PublisherConfig
 from publisher.youtube.client import YouTubePublisher
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DB_PATH = PROJECT_ROOT / "trend_engine" / "data" / "trends.db"
+
+CREDENTIAL_KEYS = [
+    "INSTAGRAM_ACCOUNT_ID",
+    "INSTAGRAM_ACCESS_TOKEN",
+    "YOUTUBE_CLIENT_ID",
+    "YOUTUBE_CLIENT_SECRET",
+    "YOUTUBE_REFRESH_TOKEN",
+    "YOUTUBE_ACCESS_TOKEN",
+]
+
+
+def _get_conn() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(DB_PATH))
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_credentials_schema():
+    with _get_conn() as conn:
+        c = conn.cursor()
+        c.execute("""
+            CREATE TABLE IF NOT EXISTS platform_credentials (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                creds_json TEXT NOT NULL,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        conn.commit()
+
+
+init_credentials_schema()
+
+
+def load_saved_credentials_into_env() -> Dict[str, str]:
+    """Loads saved dashboard credentials from SQLite and applies them to os.environ."""
+    with _get_conn() as conn:
+        c = conn.cursor()
+        c.execute("SELECT creds_json FROM platform_credentials WHERE id = 1")
+        row = c.fetchone()
+    if not row:
+        return {}
+    try:
+        saved = json.loads(row["creds_json"])
+        for k in CREDENTIAL_KEYS:
+            val = str(saved.get(k, "")).strip()
+            if val:
+                os.environ[k] = val
+        return saved
+    except Exception:
+        return {}
+
+
+def save_platform_credentials(updates: Dict[str, Optional[str]]) -> Dict[str, str]:
+    """Saves non-empty credential updates to SQLite and updates os.environ immediately."""
+    current = load_saved_credentials_into_env()
+    for k in CREDENTIAL_KEYS:
+        if k in updates and updates[k] is not None:
+            val = str(updates[k]).strip()
+            if val:
+                current[k] = val
+                os.environ[k] = val
+    with _get_conn() as conn:
+        c = conn.cursor()
+        c.execute("""
+            INSERT INTO platform_credentials (id, creds_json, updated_at)
+            VALUES (1, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(id) DO UPDATE SET
+                creds_json = excluded.creds_json,
+                updated_at = CURRENT_TIMESTAMP
+        """, (json.dumps(current),))
+        conn.commit()
+    return current
+
+
+def _mask_secret(val: str) -> str:
+    if not val:
+        return ""
+    if len(val) <= 10:
+        return "*" * len(val)
+    return f"{val[:4]}...{val[-4:]}"
+
+
+def get_credentials_summary() -> Dict[str, Any]:
+    """Returns current account IDs and masked token status without exposing full secrets."""
+    load_saved_credentials_into_env()
+    PublisherConfig.from_env()
+    return {
+        "instagram_account_id": os.environ.get("INSTAGRAM_ACCOUNT_ID", "").strip(),
+        "instagram_token_masked": _mask_secret(os.environ.get("INSTAGRAM_ACCESS_TOKEN", "").strip()),
+        "youtube_client_id": os.environ.get("YOUTUBE_CLIENT_ID", "").strip(),
+        "youtube_secret_masked": _mask_secret(os.environ.get("YOUTUBE_CLIENT_SECRET", "").strip()),
+        "youtube_refresh_masked": _mask_secret(os.environ.get("YOUTUBE_REFRESH_TOKEN", "").strip()),
+    }
+
 
 def validate_instagram_credentials() -> Dict[str, Any]:
     """Verifies that INSTAGRAM_ACCESS_TOKEN and INSTAGRAM_ACCOUNT_ID are valid against Meta Graph API."""
+    load_saved_credentials_into_env()
     cfg = PublisherConfig.from_env()
     if not cfg.access_token or not cfg.instagram_account_id:
         return {
             "valid": False,
-            "error": "Missing INSTAGRAM_ACCESS_TOKEN or INSTAGRAM_ACCOUNT_ID in environment.",
+            "error": "Missing INSTAGRAM_ACCESS_TOKEN or INSTAGRAM_ACCOUNT_ID.",
         }
 
     url = (
@@ -46,12 +147,13 @@ def validate_instagram_credentials() -> Dict[str, Any]:
 
 def validate_youtube_credentials() -> Dict[str, Any]:
     """Verifies YouTube OAuth2 token / refresh token against YouTube Data API v3."""
+    load_saved_credentials_into_env()
     yt = YouTubePublisher(dry_run=False)
     token = yt.refresh_access_token() if yt.refresh_token else yt.access_token
     if not token:
         return {
             "valid": False,
-            "error": "Missing YouTube credentials (set YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_REFRESH_TOKEN or YOUTUBE_ACCESS_TOKEN).",
+            "error": "Missing YouTube credentials (Client ID, Client Secret, and Refresh Token).",
         }
 
     url = "https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true"

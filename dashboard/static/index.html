@@ -616,6 +616,38 @@
       </div>
 
       <div class="card">
+        <h3 class="card-title">🔑 Connect / Switch Company Accounts (Instagram &amp; YouTube)</h3>
+        <p class="card-subtitle">Enter your company Graph API &amp; YouTube OAuth keys here to override the default account. Leave blank to keep existing key.</p>
+        <div class="form-row">
+          <div>
+            <div class="form-group">
+              <label class="form-label">Instagram Business Account ID</label>
+              <input type="text" id="cred-ig-id" class="form-input" placeholder="e.g. 17841400000000000">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Instagram Graph API Access Token <small id="cred-ig-mask" style="color:var(--accent-blue)"></small></label>
+              <input type="password" id="cred-ig-token" class="form-input" placeholder="Paste new EAAG... token to switch account">
+            </div>
+          </div>
+          <div>
+            <div class="form-group">
+              <label class="form-label">YouTube OAuth Client ID</label>
+              <input type="text" id="cred-yt-id" class="form-input" placeholder="...apps.googleusercontent.com">
+            </div>
+            <div class="form-group">
+              <label class="form-label">YouTube OAuth Client Secret <small id="cred-yt-secret-mask" style="color:var(--accent-blue)"></small></label>
+              <input type="password" id="cred-yt-secret" class="form-input" placeholder="Paste Client Secret">
+            </div>
+            <div class="form-group">
+              <label class="form-label">YouTube Refresh Token <small id="cred-yt-refresh-mask" style="color:var(--accent-blue)"></small></label>
+              <input type="password" id="cred-yt-refresh" class="form-input" placeholder="Paste Refresh Token">
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="saveCompanyCredentials()">💾 Save &amp; Validate Accounts</button>
+      </div>
+
+      <div class="card">
         <h3 class="card-title">Daily Schedule, Style Assignment &amp; Video Length</h3>
         <p class="card-subtitle">Assign each daily time slot a specific Wan 2.2 style or leave it on Random. Duration can randomize between 15s–20s (4–5 clips).</p>
 
@@ -1682,6 +1714,7 @@
         }
 
         renderMasterAutopilotBtn();
+        loadCredentialsSummary();
 
         const tbody = document.querySelector('#autopilot-logs-table tbody');
         if (tbody) {
@@ -1702,6 +1735,61 @@
         }
       } catch (e) {
         console.error(e);
+      }
+    }
+
+    async function loadCredentialsSummary() {
+      try {
+        const res = await fetch('/api/credentials');
+        const s = await res.json();
+        document.getElementById('cred-ig-id').value = s.instagram_account_id || '';
+        document.getElementById('cred-ig-mask').textContent = s.instagram_token_masked ? `(Current: ${s.instagram_token_masked})` : '(Not set)';
+        document.getElementById('cred-yt-id').value = s.youtube_client_id || '';
+        document.getElementById('cred-yt-secret-mask').textContent = s.youtube_secret_masked ? `(Current: ${s.youtube_secret_masked})` : '(Not set)';
+        document.getElementById('cred-yt-refresh-mask').textContent = s.youtube_refresh_masked ? `(Current: ${s.youtube_refresh_masked})` : '(Not set)';
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function saveCompanyCredentials() {
+      const payload = {
+        instagram_account_id: document.getElementById('cred-ig-id').value.trim() || null,
+        instagram_access_token: document.getElementById('cred-ig-token').value.trim() || null,
+        youtube_client_id: document.getElementById('cred-yt-id').value.trim() || null,
+        youtube_client_secret: document.getElementById('cred-yt-secret').value.trim() || null,
+        youtube_refresh_token: document.getElementById('cred-yt-refresh').value.trim() || null,
+      };
+      try {
+        const res = await fetch('/api/credentials/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed to save credentials');
+
+        // Clear password fields after saving
+        document.getElementById('cred-ig-token').value = '';
+        document.getElementById('cred-yt-secret').value = '';
+        document.getElementById('cred-yt-refresh').value = '';
+        await loadCredentialsSummary();
+        await loadOverview();
+
+        const v = data.validation || {};
+        if (v.instagram) {
+          document.getElementById('ap-ig-status').innerHTML = v.instagram.valid
+            ? `<span style="color:var(--accent-green)">✅ Valid (@${v.instagram.username})</span>`
+            : `<span style="color:var(--accent-red)">⚠️ Invalid: ${v.instagram.error}</span>`;
+        }
+        if (v.youtube) {
+          document.getElementById('ap-yt-status').innerHTML = v.youtube.valid
+            ? `<span style="color:var(--accent-green)">✅ Valid (${v.youtube.channel})</span>`
+            : `<span style="color:var(--accent-red)">⚠️ Invalid: ${v.youtube.error}</span>`;
+        }
+        showToast('Account credentials saved & validated!');
+      } catch (e) {
+        showToast(e.message, 'error');
       }
     }
 
@@ -1826,6 +1914,7 @@
         if (!res.ok) throw new Error(data.detail || 'Failed to save Autopilot settings');
         autopilotEnabledState = !!data.config.enabled;
         renderMasterAutopilotBtn();
+        loadCredentialsSummary();
         showToast('Autopilot settings saved!');
         return true;
       } catch (e) {

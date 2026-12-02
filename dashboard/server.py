@@ -145,7 +145,10 @@ init_catalog_schema()
 
 
 # Sync existing videos on startup
-def sync_existing_videos():
+def sync_existing_videos()
+
+from dashboard.credentials import load_saved_credentials_into_env
+load_saved_credentials_into_env():
     if not VIDEOS_DIR.exists():
         return
     with get_db() as conn:
@@ -171,6 +174,9 @@ def sync_existing_videos():
 
 
 sync_existing_videos()
+
+from dashboard.credentials import load_saved_credentials_into_env
+load_saved_credentials_into_env()
 
 
 # =====================================================================
@@ -249,7 +255,7 @@ def get_overview():
             "used": max(0, wan_limit - wan_remaining)
         },
         "config": {
-            "instagram_account": "@matteroffactimnothing" if "17841437451621623" in cfg.instagram_account_id else cfg.instagram_account_id,
+            "instagram_account": cfg.instagram_account_id or "Not Connected",
             "instagram_dry_run": cfg.dry_run,
             "supabase_bucket": cfg.supabase_bucket,
             "supabase_configured": bool(cfg.supabase_url and cfg.supabase_key),
@@ -276,6 +282,47 @@ def generate_gemini_topic(niche: str = "B2B Marketing & Agency Growth"):
     """Uses Gemini AI to generate a fresh high-converting Reel topic and hashtags."""
     director = AICreativeDirector()
     return director.generate_topic_with_gemini(niche=niche)
+
+
+@app.get("/api/credentials")
+def get_credentials_api():
+    """Returns current account IDs and masked token previews."""
+    from dashboard.credentials import get_credentials_summary
+    return get_credentials_summary()
+
+
+class SaveCredentialsRequest(BaseModel):
+    instagram_account_id: Optional[str] = None
+    instagram_access_token: Optional[str] = None
+    youtube_client_id: Optional[str] = None
+    youtube_client_secret: Optional[str] = None
+    youtube_refresh_token: Optional[str] = None
+
+
+@app.post("/api/credentials/save")
+def save_credentials_api(req: SaveCredentialsRequest):
+    """Saves Instagram & YouTube API credentials to SQLite + env and validates them."""
+    from dashboard.credentials import (
+        save_platform_credentials,
+        get_credentials_summary,
+        validate_instagram_credentials,
+        validate_youtube_credentials,
+    )
+    save_platform_credentials({
+        "INSTAGRAM_ACCOUNT_ID": req.instagram_account_id,
+        "INSTAGRAM_ACCESS_TOKEN": req.instagram_access_token,
+        "YOUTUBE_CLIENT_ID": req.youtube_client_id,
+        "YOUTUBE_CLIENT_SECRET": req.youtube_client_secret,
+        "YOUTUBE_REFRESH_TOKEN": req.youtube_refresh_token,
+    })
+    return {
+        "status": "saved",
+        "summary": get_credentials_summary(),
+        "validation": {
+            "instagram": validate_instagram_credentials(),
+            "youtube": validate_youtube_credentials(),
+        }
+    }
 
 
 @app.post("/api/credentials/validate")
