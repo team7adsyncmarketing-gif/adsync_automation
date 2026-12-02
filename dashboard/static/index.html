@@ -3,294 +3,565 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AdSync Control Center</title>
+  <title>AdSync Labs — AI Video &amp; Growth Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-base: #0B0E14;
-      --bg-card: #151922;
-      --bg-card-hover: #1C222E;
-      --bg-input: #10141D;
-      --border: #232936;
-      --border-focus: #3B82F6;
-      --text-main: #F3F4F6;
-      --text-muted: #9CA3AF;
-      --text-dim: #6B7280;
-      --accent-blue: #3B82F6;
-      --accent-purple: #8B5CF6;
-      --accent-green: #10B981;
-      --accent-yellow: #F59E0B;
-      --accent-red: #EF4444;
-      --accent-gradient: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%);
+      --bg-base: #F1F1EE;
+      --bg-card: #FFFFFF;
+      --bg-card-hover: #FAFAF8;
+      --bg-input: #F6F6F3;
+      --border: #D5D5CE;
+      --border-strong: #111111;
+      --border-focus: #FF5500;
+      --text-main: #111111;
+      --text-muted: #52525B;
+      --text-dim: #71717A;
+      --accent-orange: #FF5500;
+      --accent-orange-hover: #E04800;
+      --accent-blue: #2563EB;
+      --accent-pink: #EC4899;
+      --accent-green: #059669;
+      --accent-yellow: #D97706;
+      --accent-red: #DC2626;
+      --grid-line: rgba(17, 17, 17, 0.08);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background: var(--bg-base);
+      font-family: 'Space Grotesk', sans-serif;
+      background-color: var(--bg-base);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px;
       color: var(--text-main);
       min-height: 100vh;
       display: flex;
+      flex-direction: column;
     }
 
-    /* Sidebar */
-    .sidebar {
-      width: 260px;
-      background: #0E121B;
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      padding: 24px 16px;
-      position: fixed;
-      height: 100vh;
-      z-index: 10;
+    /* Top Editorial Header Bar (ChainGPT Labs Inspired) */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(241, 241, 238, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 240px 1fr auto;
+      align-items: stretch;
+      min-height: 68px;
     }
+
     .brand {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 0 12px 24px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 20px;
+      padding: 12px 24px;
+      border-right: 1px solid var(--border);
     }
-    .brand-icon {
-      width: 36px;
-      height: 36px;
-      background: var(--accent-gradient);
-      border-radius: 8px;
+    .brand img {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      border-radius: 6px;
+      background: #111111;
+      padding: 4px;
+    }
+    .brand-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      line-height: 1.05;
+    }
+    .brand-subtitle {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-top: 2px;
+    }
+
+    .nav-list {
+      list-style: none;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 800;
-      font-size: 18px;
+      gap: 4px;
+      padding: 0 16px;
+      overflow-x: auto;
     }
-    .brand-title { font-weight: 700; font-size: 16px; letter-spacing: -0.3px; }
-    .brand-subtitle { font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px; }
-
-    .nav-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
     .nav-btn {
-      width: 100%;
-      text-align: left;
+      font-family: 'JetBrains Mono', monospace;
       background: transparent;
-      border: none;
+      border: 1px solid transparent;
       color: var(--text-muted);
-      padding: 12px 14px;
-      border-radius: 8px;
-      font-size: 13.5px;
+      padding: 8px 14px;
+      font-size: 12px;
       font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      white-space: nowrap;
       transition: all 0.15s ease;
     }
-    .nav-btn:hover { background: var(--bg-card); color: var(--text-main); }
-    .nav-btn.active { background: var(--accent-blue); color: #fff; }
+    .nav-btn:hover {
+      color: var(--text-main);
+      background: rgba(17, 17, 17, 0.04);
+    }
+    .nav-btn.active {
+      color: #FFFFFF;
+      background: var(--text-main);
+      border-color: var(--text-main);
+    }
 
-    .sidebar-footer {
-      margin-top: auto;
-      padding: 16px 12px;
-      border-top: 1px solid var(--border);
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 24px;
+      border-left: 1px solid var(--border);
+    }
+    .telemetry-strip {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
-      color: var(--text-dim);
+      color: var(--text-muted);
     }
     .status-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 8px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.12);
+      padding: 4px 10px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
       color: var(--accent-green);
-      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
       font-weight: 600;
-      margin-bottom: 8px;
+      text-transform: uppercase;
     }
-    .status-dot { width: 6px; height: 6px; background: currentColor; border-radius: 50%; }
-
-    /* Main Content */
-    .main-wrap {
-      margin-left: 260px;
-      flex: 1;
-      padding: 32px 40px;
-      max-width: 1400px;
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      background: currentColor;
+      border-radius: 50%;
     }
 
-    .header-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 28px;
-    }
-    .page-title { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
-    .page-desc { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
-
-    /* Stats Grid */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 16px;
-      margin-bottom: 32px;
-    }
-    .stat-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      transition: border-color 0.15s;
-    }
-    .stat-card:hover { border-color: rgba(255,255,255,0.15); }
-    .stat-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
-    .stat-val { font-size: 28px; font-weight: 800; margin-top: 8px; }
-    .stat-sub { font-size: 11.5px; color: var(--text-dim); margin-top: 4px; }
-
-    /* Sections */
-    .section-block { display: none; }
-    .section-block.active { display: block; }
-
-    /* Cards */
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 24px;
-      margin-bottom: 24px;
-    }
-    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
-    .card-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
-
-    /* Forms */
-    .form-group { margin-bottom: 18px; }
-    .form-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
-    .form-input, .form-select, .form-textarea {
-      width: 100%;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 14px;
-      color: var(--text-main);
-      font-size: 13.5px;
-      font-family: inherit;
-      outline: none;
-      transition: border-color 0.15s;
-    }
-    .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--border-focus); }
-    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
-
-    /* Buttons */
+    /* Chamfered Signature Button */
     .btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 11px 20px;
+      border: 1px solid transparent;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      border: none;
       transition: all 0.15s ease;
     }
-    .btn-primary { background: var(--accent-gradient); color: #fff; }
-    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
-    .btn-success { background: var(--accent-green); color: #fff; }
-    .btn-success:hover { opacity: 0.9; }
-    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
-    .btn-outline:hover { background: var(--bg-card-hover); }
-    .btn-danger { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--accent-red); }
-    .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
-
-    /* Video Preview & Approval Split */
-    .split-layout { display: grid; grid-template-columns: 360px 1fr; gap: 24px; }
-    .video-frame {
-      background: #000;
-      border-radius: 12px;
-      overflow: hidden;
-      aspect-ratio: 9/16;
-      width: 100%;
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent-orange);
+      color: #FFFFFF;
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-orange-hover); transform: translateY(-1px); }
+    .btn-outline {
+      background: #FFFFFF;
+      color: var(--text-main);
       border: 1px solid var(--border);
     }
-    video { width: 100%; height: 100%; object-fit: cover; }
+    .btn-outline:hover:not(:disabled) { border-color: var(--border-strong); background: var(--bg-input); }
+    .btn-success {
+      background: var(--accent-green);
+      color: #FFFFFF;
+    }
+    .btn-danger {
+      background: var(--accent-red);
+      color: #FFFFFF;
+    }
+
+    /* Layout Container */
+    .main-wrap {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 28px 32px 64px;
+      flex: 1;
+    }
+
+    .section-block { display: none; animation: fadeIn 0.2s ease; }
+    .section-block.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Editorial Hero Banner */
+    .editorial-hero {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 36px 40px;
+      margin-bottom: 24px;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 32px;
+      align-items: center;
+      overflow: hidden;
+    }
+    .corner-pip {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background: var(--accent-orange);
+    }
+    .pip-tl { top: 12px; left: 12px; }
+    .pip-tr { top: 12px; right: 12px; }
+    .pip-bl { bottom: 12px; left: 12px; }
+    .pip-br { bottom: 12px; right: 12px; }
+
+    .hero-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent-orange);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hero-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(32px, 4.2vw, 52px);
+      font-weight: 800;
+      line-height: 0.98;
+      letter-spacing: -0.04em;
+      color: var(--text-main);
+    }
+    .hero-title .dot-blue { color: var(--accent-blue); }
+    .hero-title .dot-pink { color: var(--accent-pink); }
+    .hero-title .dot-orange { color: var(--accent-orange); }
+
+    .hero-copy {
+      font-size: 14.5px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      max-width: 560px;
+      margin-top: 14px;
+    }
+    .hero-meta-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .hero-dots {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .geo-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+
+    /* Standard Section Header */
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .page-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text-main);
+    }
+    .page-desc {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Architectural Stat Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      background: var(--border);
+      gap: 1px;
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      padding: 22px 24px;
+      transition: background 0.15s ease;
+    }
+    .stat-card:hover { background: var(--bg-card-hover); }
+    .stat-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+    }
+    .stat-val {
+      font-family: 'Syne', sans-serif;
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 8px 0 4px;
+      color: var(--text-main);
+    }
+    .stat-sub { font-size: 12px; color: var(--text-muted); }
+
+    /* Clean Architectural Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 26px 28px;
+      margin-bottom: 20px;
+      position: relative;
+    }
+    .card-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+    .card-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      margin-bottom: 18px;
+    }
+
+    /* Forms */
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+    }
+    .form-group { margin-bottom: 16px; }
+    .form-label {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 11px 14px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--accent-orange);
+      background: #FFFFFF;
+    }
+
+    /* Badges */
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+    }
+    .badge-published { background: rgba(5, 150, 105, 0.1); color: var(--accent-green); border-color: rgba(5, 150, 105, 0.35); }
+    .badge-dryrun { background: rgba(217, 119, 6, 0.1); color: var(--accent-yellow); border-color: rgba(217, 119, 6, 0.35); }
+    .badge-approved { background: rgba(37, 99, 235, 0.1); color: var(--accent-blue); border-color: rgba(37, 99, 235, 0.35); }
+    .badge-pending { background: #F4F4F1; color: var(--text-muted); border-color: var(--border); }
+
+    /* Split Preview Layout */
+    .split-layout {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .video-frame {
+      background: #0B0E14;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      aspect-ratio: 9 / 16;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .video-frame video { width: 100%; height: 100%; object-fit: contain; }
 
     /* Tables */
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
-    th { padding: 12px 16px; border-bottom: 1px solid var(--border); color: var(--text-dim); font-size: 11.5px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
-    td { padding: 14px 16px; border-bottom: 1px solid var(--border); color: var(--text-muted); }
-    tr:hover td { background: rgba(255,255,255,0.015); color: var(--text-main); }
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 6px;
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      font-family: 'JetBrains Mono', monospace;
+      text-align: left;
+      padding: 12px 14px;
       font-size: 11px;
-      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      background: var(--bg-input);
+      border-bottom: 1px solid var(--border);
     }
-    .badge-published { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); border: 1px solid rgba(16, 185, 129, 0.3); }
-    .badge-dryrun { background: rgba(245, 158, 11, 0.15); color: var(--accent-yellow); border: 1px solid rgba(245, 158, 11, 0.3); }
-    .badge-approved { background: rgba(59, 130, 246, 0.15); color: var(--accent-blue); border: 1px solid rgba(59, 130, 246, 0.3); }
-    .badge-pending { background: rgba(107, 114, 128, 0.15); color: var(--text-muted); border: 1px solid var(--border); }
+    td {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:hover td { background: var(--bg-card-hover); }
 
-    /* Alert / Modal / Toast */
+    /* Toast */
     .toast {
       position: fixed;
       bottom: 24px;
       right: 24px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 20px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      background: #111111;
+      color: #FFFFFF;
+      border-left: 4px solid var(--accent-orange);
+      padding: 14px 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
       z-index: 999;
       display: none;
-      font-size: 13px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
       font-weight: 600;
     }
-    .toast.success { border-color: var(--accent-green); color: var(--accent-green); }
-    .toast.error { border-color: var(--accent-red); color: var(--accent-red); }
+    .toast.success { border-left-color: var(--accent-green); }
+    .toast.error { border-left-color: var(--accent-red); }
+
+    /* Footer Telemetry */
+    .studio-footer {
+      border-top: 1px solid var(--border);
+      background: #FFFFFF;
+      padding: 14px 32px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    @media (max-width: 1024px) {
+      .topbar { grid-template-columns: 1fr; }
+      .brand, .topbar-right { border: none; border-bottom: 1px solid var(--border); justify-content: space-between; }
+      .editorial-hero, .split-layout { grid-template-columns: 1fr; }
+      .main-wrap { padding: 20px 16px; }
+    }
   </style>
 </head>
 <body>
 
-  <!-- Sidebar -->
-  <aside class="sidebar">
+  <!-- Top Navigation Header -->
+  <header class="topbar">
     <div class="brand">
-      <img src="/static/assets/adsync-icon.png" alt="AdSync" style="width: 36px; height: 36px; object-fit: contain; border-radius: 8px;">
+      <img src="/static/assets/adsync-icon.png" alt="AdSync">
       <div>
-        <div class="brand-title">AdSync AI</div>
-        <div class="brand-subtitle">Innovations Engine</div>
+        <div class="brand-title">AdSync Labs</div>
+        <div class="brand-subtitle">Autonomous Studio</div>
       </div>
     </div>
 
     <ul class="nav-list">
-      <li><button class="nav-btn active" data-tab="overview" onclick="switchTab('overview')">📊 Overview & Stats</button></li>
-      <li><button class="nav-btn" data-tab="generator" onclick="switchTab('generator')">🎬 Video Generator</button></li>
-      <li><button class="nav-btn" data-tab="autopilot" onclick="switchTab('autopilot')">🤖 Daily Autopilot</button></li>
-      <li><button class="nav-btn" data-tab="approval" onclick="switchTab('approval')">✅ Preview & Approval</button></li>
-      <li><button class="nav-btn" data-tab="publisher" onclick="switchTab('publisher')">🚀 Multi-Publisher</button></li>
-      <li><button class="nav-btn" data-tab="history" onclick="switchTab('history')">📜 Publication History</button></li>
+      <li><button class="nav-btn active" data-tab="overview" onclick="switchTab('overview')">Overview</button></li>
+      <li><button class="nav-btn" data-tab="generator" onclick="switchTab('generator')">Video Studio</button></li>
+      <li><button class="nav-btn" data-tab="autopilot" onclick="switchTab('autopilot')">Autopilot</button></li>
+      <li><button class="nav-btn" data-tab="approval" onclick="switchTab('approval')">Approval</button></li>
+      <li><button class="nav-btn" data-tab="publisher" onclick="switchTab('publisher')">Publisher</button></li>
+      <li><button class="nav-btn" data-tab="history" onclick="switchTab('history')">Ledger</button></li>
     </ul>
 
-    <div class="sidebar-footer">
-      <div class="status-badge"><span class="status-dot"></span> Engine Online</div>
-      <div>Clips Left Today: <b id="side-quota" style="color:var(--accent-blue)">-- / 10</b></div>
-      <div style="margin-top: 4px;">Account: <b id="side-account">Not Connected</b></div>
-      <div style="margin-top: 4px;">Dry-Run: <span id="side-dryrun" style="color:var(--accent-yellow)">ACTIVE</span></div>
+    <div class="topbar-right">
+      <div class="telemetry-strip">
+        <span class="status-badge"><span class="status-dot"></span> Online</span>
+        <span>Clips: <b id="side-quota" style="color:var(--accent-blue)">-- / 10</b></span>
+      </div>
+      <button class="btn btn-primary" onclick="switchTab('generator')">Create Video</button>
     </div>
-  </aside>
+  </header>
 
-  <!-- Main Wrap -->
+  <!-- Main Workspace -->
   <main class="main-wrap">
-    
+
     <!-- Tab 1: Overview -->
     <section id="tab-overview" class="section-block active">
-      <div class="header-bar">
+      <div class="editorial-hero">
+        <span class="corner-pip pip-tl"></span>
+        <span class="corner-pip pip-tr"></span>
+        <span class="corner-pip pip-bl"></span>
+        <span class="corner-pip pip-br"></span>
+
         <div>
-          <h1 class="page-title">Executive Command Center</h1>
-          <p class="page-desc">Real-time status of data ingestion, video generation, and platform publications.</p>
+          <div class="hero-kicker">▪ GEMINI AI + WAN 2.2 PRODUCTION ENGINE</div>
+          <h1 class="hero-title">
+            Creative Video<span class="dot-pink">.</span><br>
+            Autonomous Scale<span class="dot-blue">.</span>
+          </h1>
+          <p class="hero-copy">
+            End-to-end vertical reel production studio. Gemini writes scripts and hashtags, Wan 2.2 renders multi-scene Human, 3D, and 2D stories, and Autopilot publishes directly to Instagram &amp; YouTube.
+          </p>
+          <div style="display:flex; gap:12px; margin-top:22px; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="switchTab('generator')">⚡ Launch Video Studio</button>
+            <button class="btn btn-outline" onclick="switchTab('autopilot')">🤖 Configure Autopilot</button>
+            <button class="btn btn-outline" onclick="loadOverview()">🔄 Refresh</button>
+          </div>
         </div>
-        <button class="btn btn-outline" onclick="loadOverview()">🔄 Refresh</button>
+
+        <div class="hero-meta-box">
+          <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.08em;">
+            Live System Telemetry
+          </div>
+          <div style="font-size:13px;"><b>Gemini AI Script Engine:</b> <span id="cfg-gemini-status">Checking...</span></div>
+          <div style="font-size:13px;"><b>Instagram Target:</b> <span id="cfg-ig-acc">Loading...</span></div>
+          <div style="font-size:13px;"><b>Instagram Dry-Run:</b> <span id="cfg-ig-dry">Loading...</span></div>
+          <div style="font-size:13px;"><b>Supabase Storage:</b> <span id="cfg-sb-status" style="color:var(--accent-green)">Connected (adsync-reels)</span></div>
+          <div class="hero-dots">
+            <span class="geo-dot" style="background:var(--accent-orange)"></span>
+            <span class="geo-dot" style="background:var(--accent-blue)"></span>
+            <span class="geo-dot" style="background:var(--accent-pink)"></span>
+            <span class="geo-dot" style="background:#111111"></span>
+          </div>
+        </div>
       </div>
 
       <div class="stats-grid">
@@ -302,53 +573,44 @@
         <div class="stat-card">
           <div class="stat-label">Videos Created</div>
           <div class="stat-val" id="stat-videos">--</div>
-          <div class="stat-sub">Local Shorts library</div>
+          <div class="stat-sub">Rendered Shorts catalog</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Approved for Publish</div>
           <div class="stat-val" style="color:var(--accent-blue)" id="stat-approved">--</div>
-          <div class="stat-sub">Manual review cleared</div>
+          <div class="stat-sub">Ready for distribution</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Live Publications</div>
           <div class="stat-val" style="color:var(--accent-green)" id="stat-live">--</div>
-          <div class="stat-sub">Verified on Instagram</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 class="card-title">System & Integration Status</h3>
-        <p class="card-subtitle">Active configurations loaded safely from .env</p>
-        <div class="form-row">
-          <div><b>Gemini AI Script Engine:</b> <span id="cfg-gemini-status">Checking...</span></div>
-          <div><b>Instagram Target:</b> <span id="cfg-ig-acc">Loading...</span></div>
-          <div><b>Instagram Dry-Run:</b> <span id="cfg-ig-dry">Loading...</span></div>
-          <div><b>Supabase Storage:</b> <span id="cfg-sb-status" style="color:var(--accent-green)">Connected (adsync-reels)</span></div>
+          <div class="stat-sub">Verified across channels</div>
         </div>
       </div>
     </section>
 
-    <!-- Tab 3: Video Generator -->
+    <!-- Tab 2: Video Generator -->
     <section id="tab-generator" class="section-block">
       <div class="header-bar">
         <div>
           <h1 class="page-title">AdSync AI Video Studio</h1>
-          <p class="page-desc">Generate human-story &amp; cinematic shorts powered by Gemini AI + Wan 2.2 + local Kokoro voice.</p>
+          <p class="page-desc">Generate 4–5 scene Human, 3D, 2D, or Tech shorts powered by Gemini AI + Wan 2.2 + local Kokoro voice.</p>
         </div>
-        <div class="badge badge-approved" style="font-size:13px; padding:8px 14px;" id="gen-quota-badge">
+        <div class="badge badge-approved" style="font-size:12px; padding:8px 14px;" id="gen-quota-badge">
           Daily Clips Left: -- / 10
         </div>
       </div>
 
       <div class="card">
+        <span class="corner-pip pip-tl"></span>
+        <span class="corner-pip pip-tr"></span>
         <h3 class="card-title">Configure New Video Production</h3>
-        <p class="card-subtitle">Enter a topic or let Gemini AI brainstorm one, then select style and voice.</p>
+        <p class="card-subtitle">Enter a topic or let Gemini AI brainstorm one, then pick your animation style and voice.</p>
 
         <form id="create-video-form" onsubmit="handleCreateVideo(event)">
           <div class="form-group">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:10px; flex-wrap:wrap;">
               <label class="form-label" style="margin-bottom:0;">Video Topic or Problem Statement</label>
-              <button type="button" id="btn-gemini-topic" class="btn btn-outline" style="padding:5px 12px; font-size:12px;" onclick="suggestTopicWithGemini()">
+              <button type="button" id="btn-gemini-topic" class="btn btn-outline" style="padding:6px 12px; font-size:11px;" onclick="suggestTopicWithGemini()">
                 ✨ Suggest Topic with Gemini AI
               </button>
             </div>
@@ -364,10 +626,10 @@
                 <option value="wan2-2d-story">Wan 2.2 — 2D Illustrated Story (Clean 2D Cel-Shaded)</option>
                 <option value="wan2-cinematic">Wan 2.2 — Tech &amp; Systems 3D (Holographic Data Labs)</option>
                 <option value="stick-story">Stick Story (2D Survival / Step-by-Step)</option>
-                <option value="inside-out">Inside Out (Flat 2D X-Ray & Kinetic Explainer)</option>
+                <option value="inside-out">Inside Out (Flat 2D X-Ray &amp; Kinetic Explainer)</option>
                 <option value="tall-tale">Tall Tale 3D (Cartoon Characters in 3D Sets)</option>
                 <option value="deep-dive">Deep Dive 3D (Zack D. Films Style Anatomical Explainer)</option>
-                <option value="paper-atlas">Paper Atlas (Parchment Map & Route Stories)</option>
+                <option value="paper-atlas">Paper Atlas (Parchment Map &amp; Route Stories)</option>
               </select>
             </div>
             <div class="form-group">
@@ -389,33 +651,33 @@
             </div>
           </div>
 
-          <div style="display: flex; align-items: center; gap: 14px; margin-top: 14px;">
+          <div style="display: flex; align-items: center; gap: 14px; margin-top: 14px; flex-wrap:wrap;">
             <button type="submit" id="btn-generate-video" class="btn btn-primary">
-              ⚡ Generate Video Assets & Compile MP4
+              ⚡ Generate Video Assets &amp; Compile MP4
             </button>
-            <span id="gen-spinner" style="display:none; font-size: 13px; color: var(--accent-yellow); font-weight: 600;">
-              ⏳ Running AICreativeDirector, Kokoro TTS & Chrome capture (~60s)...
+            <span id="gen-spinner" style="display:none; font-family:'JetBrains Mono', monospace; font-size: 12px; color: var(--accent-orange); font-weight: 600;">
+              ⏳ Running Gemini Creative Director, Kokoro TTS &amp; Wan 2.2...
             </span>
           </div>
-          <div id="gen-error-box" style="display:none; margin-top: 14px; padding: 12px 16px; background: rgba(239, 68, 68, 0.15); border: 1px solid var(--accent-red); border-radius: 8px; color: var(--accent-red); font-size: 13px;"></div>
+          <div id="gen-error-box" style="display:none; margin-top: 14px; padding: 12px 16px; background: rgba(220, 38, 38, 0.08); border: 1px solid var(--accent-red); color: var(--accent-red); font-size: 13px;"></div>
         </form>
 
         <!-- Generation Result Preview Box -->
-        <div id="gen-result-card" style="display: none; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border);">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <div id="gen-result-card" style="display: none; margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--border);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap:wrap; gap:10px;">
             <div>
-              <h4 style="font-size: 16px; font-weight: 700; color: var(--accent-green); display: flex; align-items: center; gap: 10px;">
-                🎉 Video Generated Successfully!
-                <span id="gen-result-engine" class="badge" style="background: rgba(56, 189, 248, 0.15); color: var(--accent-blue); font-size: 11px;">Wan 2.2 AI Diffusion</span>
-                <span id="gen-result-qc" class="badge" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-green); font-size: 11px;">QC Passed</span>
+              <h4 style="font-size: 16px; font-weight: 700; color: var(--accent-green); display: flex; align-items: center; gap: 10px; flex-wrap:wrap;">
+                🎉 Video Generated Successfully
+                <span id="gen-result-engine" class="badge badge-approved">Wan 2.2 AI Diffusion</span>
+                <span id="gen-result-qc" class="badge badge-published">QC Passed</span>
               </h4>
             </div>
             <div style="display:flex; gap: 10px;">
-              <button class="btn btn-outline" style="font-size: 12px; padding: 6px 12px;" onclick="goToApproval()">
-                👁️ Open in Approval Studio
+              <button class="btn btn-outline" style="font-size: 11px; padding: 7px 12px;" onclick="goToApproval()">
+                👁️ Open in Approval
               </button>
-              <button class="btn btn-outline" style="font-size: 12px; padding: 6px 12px;" onclick="goToHistory()">
-                📜 View in History Ledger
+              <button class="btn btn-outline" style="font-size: 11px; padding: 7px 12px;" onclick="goToHistory()">
+                📜 View in Ledger
               </button>
             </div>
           </div>
@@ -433,17 +695,17 @@
               </div>
               <div class="form-group">
                 <label class="form-label">Local MP4 File Location</label>
-                <code id="gen-result-path" style="display:block; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; font-size: 12px; color: var(--accent-blue); word-break: break-all;"></code>
+                <code id="gen-result-path" style="display:block; padding: 10px 12px; background: var(--bg-input); border: 1px solid var(--border); font-family:'JetBrains Mono', monospace; font-size: 12px; color: var(--accent-blue); word-break: break-all;"></code>
               </div>
               <div class="form-group">
-                <label class="form-label">Creative Brief & Script Locations</label>
-                <div style="font-size: 12px; color: var(--text-muted);">
+                <label class="form-label">Creative Brief &amp; Script Locations</label>
+                <div style="font-size: 12px; color: var(--text-muted); font-family:'JetBrains Mono', monospace;">
                   📄 Script: <span id="gen-result-script" style="color:var(--text-main);"></span><br>
                   📋 Brief: <span id="gen-result-brief" style="color:var(--text-main);"></span>
                 </div>
               </div>
               <div class="form-group">
-                <label class="form-label">Generated Caption & Hashtags</label>
+                <label class="form-label">Generated Caption &amp; Hashtags</label>
                 <textarea id="gen-result-caption" rows="4" class="form-textarea" readonly></textarea>
               </div>
             </div>
@@ -452,160 +714,49 @@
       </div>
     </section>
 
-    <!-- Tab 4: Preview & Approval -->
-    <section id="tab-approval" class="section-block">
-      <div class="header-bar">
-        <div>
-          <h1 class="page-title">Video Preview & Approval Gate</h1>
-          <p class="page-desc">Every video requires explicit manual approval before publication is unlocked.</p>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="form-group">
-          <label class="form-label">Select Video from Library</label>
-          <select id="preview-selector" class="form-select" onchange="loadVideoDetails(this.value)">
-            <option value="">Loading videos...</option>
-          </select>
-        </div>
-
-        <div class="split-layout" style="margin-top: 20px;">
-          <div class="video-frame">
-            <video id="preview-player" controls preload="metadata">
-              <source src="" type="video/mp4">
-            </video>
-          </div>
-
-          <div>
-            <div class="form-group">
-              <label class="form-label">Video Title</label>
-              <input type="text" id="edit-title" class="form-input">
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Caption Copy</label>
-              <textarea id="edit-caption" rows="4" class="form-textarea"></textarea>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Hashtags (Space separated)</label>
-              <input type="text" id="edit-hashtags" class="form-input">
-            </div>
-
-            <div style="display: flex; gap: 12px; align-items: center; margin-top: 24px;">
-              <button class="btn btn-outline" onclick="saveVideoEdits()">💾 Save Changes</button>
-              <button id="btn-approve-toggle" class="btn btn-success" onclick="toggleApproval()">
-                ✅ Approve Video for Publication
-              </button>
-              <span id="approval-status-badge" class="badge badge-pending">Status: Unapproved</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab 5: Multi-Publisher -->
-    <section id="tab-publisher" class="section-block">
-      <div class="header-bar">
-        <div>
-          <h1 class="page-title">Multi-Platform Publishing Station</h1>
-          <p class="page-desc">Publish approved videos to Instagram Reels and YouTube Shorts with safety guards.</p>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 class="card-title">Select Target Video</h3>
-        <select id="publish-video-select" class="form-select" style="margin-bottom: 20px;">
-          <option value="">Choose an approved video...</option>
-        </select>
-
-        <div class="form-row">
-          <!-- Instagram Box -->
-          <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px; padding: 20px;">
-            <h4 style="font-size: 15px; margin-bottom: 8px;">📸 Instagram Reels</h4>
-            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
-              Target: <b id="pub-ig-target">Not Connected</b>
-            </p>
-
-            <div class="form-group">
-              <label class="form-label">Execution Mode</label>
-              <select id="pub-ig-mode" class="form-select">
-                <option value="dry_run" selected>Dry Run (Safe Audit Simulation)</option>
-                <option value="live">Live Publishing (Official Meta Graph API)</option>
-              </select>
-            </div>
-
-            <button class="btn btn-primary" onclick="executePublishInstagram()" style="width:100%;">
-              🚀 Publish to Instagram
-            </button>
-          </div>
-
-          <!-- YouTube Box -->
-          <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px; padding: 20px;">
-            <h4 style="font-size: 15px; margin-bottom: 8px;">▶️ YouTube Shorts</h4>
-            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
-              Target: Official YouTube Data API v3
-            </p>
-
-            <div class="form-group">
-              <label class="form-label">Execution Mode</label>
-              <select id="pub-yt-mode" class="form-select">
-                <option value="dry_run" selected>Dry Run (Simulation)</option>
-                <option value="live">Live YouTube Upload (videos.insert)</option>
-              </select>
-            </div>
-
-            <button class="btn btn-primary" onclick="executePublishYouTube()" style="width:100%;">
-              🚀 Upload to YouTube Shorts
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab: Daily Autopilot -->
+    <!-- Tab 3: Daily Autopilot -->
     <section id="tab-autopilot" class="section-block">
       <div class="header-bar">
         <div>
           <h1 class="page-title">Daily Autopilot Control Center</h1>
           <p class="page-desc">Configure zero-touch daily Gemini + Wan 2.2 video generation and auto-uploading to Instagram &amp; YouTube.</p>
         </div>
-        <div style="display:flex; gap:10px; align-items:center;">
-          <span id="ap-master-badge" class="badge badge-pending" style="font-size:12px; padding:7px 12px;">PAUSED</span>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <span id="ap-master-badge" class="badge badge-pending" style="font-size:11px; padding:7px 12px;">PAUSED</span>
           <button id="btn-ap-master" class="btn btn-primary" onclick="toggleAutomationMaster()">▶ Start Daily Automation</button>
           <button id="btn-ap-run-now" class="btn btn-outline" onclick="runAutopilotNow()">⚡ Run 1 Video Now</button>
         </div>
       </div>
 
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
           <div>
             <h3 class="card-title">Auto-Upload Platforms &amp; Live API Validation</h3>
-            <p class="card-subtitle">Turn Instagram or YouTube auto-upload ON/OFF anytime. Live API credentials are verified automatically.</p>
+            <p class="card-subtitle" style="margin-bottom:0;">Turn Instagram or YouTube auto-upload ON/OFF anytime. Live API credentials are verified automatically.</p>
           </div>
-          <button class="btn btn-outline" style="font-size:12px; padding:6px 12px;" onclick="validateApis()">🔍 Validate APIs Now</button>
+          <button class="btn btn-outline" style="font-size:11px; padding:7px 12px;" onclick="validateApis()">🔍 Validate APIs Now</button>
         </div>
 
-        <div id="ap-api-warning" style="display:none; margin-bottom:14px; padding:12px 16px; background:rgba(239,68,68,0.12); border:1px solid var(--accent-red); border-radius:8px; color:var(--accent-red); font-size:13px;"></div>
+        <div id="ap-api-warning" style="display:none; margin-bottom:14px; padding:12px 16px; background:rgba(220,38,38,0.08); border:1px solid var(--accent-red); color:var(--accent-red); font-size:13px;"></div>
 
         <div class="form-row">
-          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:16px;">
+          <div style="background:var(--bg-input); border:1px solid var(--border); padding:16px;">
             <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700;">
               <input type="checkbox" id="ap-ig-enabled" onchange="onPlatformToggle('instagram')">
               📸 Auto-Upload to Instagram Reels
             </label>
-            <div style="margin-top:8px; font-size:12px;" id="ap-ig-status">API Status: Not checked yet</div>
+            <div style="margin-top:8px; font-size:12px; font-family:'JetBrains Mono', monospace;" id="ap-ig-status">API Status: Not checked yet</div>
           </div>
 
-          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:16px;">
+          <div style="background:var(--bg-input); border:1px solid var(--border); padding:16px;">
             <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700;">
               <input type="checkbox" id="ap-yt-enabled" onchange="onPlatformToggle('youtube')">
               ▶️ Auto-Upload to YouTube Shorts
             </label>
-            <div style="margin-top:8px; font-size:12px;" id="ap-yt-status">API Status: Not checked yet</div>
+            <div style="margin-top:8px; font-size:12px; font-family:'JetBrains Mono', monospace;" id="ap-yt-status">API Status: Not checked yet</div>
           </div>
 
-          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:16px;">
+          <div style="background:var(--bg-input); border:1px solid var(--border); padding:16px;">
             <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700;">
               <input type="checkbox" id="ap-live-mode" onchange="onLiveModeToggle()">
               🌐 LIVE Publishing Mode (No Dry-Run)
@@ -664,7 +815,7 @@
         </div>
 
         <div class="form-row">
-          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:16px;">
+          <div style="background:var(--bg-input); border:1px solid var(--border); padding:16px;">
             <label style="display:flex; align-items:center; gap:8px; font-weight:700; margin-bottom:10px;">
               <input type="checkbox" id="ap-slot1-enabled" checked> Morning Slot (Video #1)
             </label>
@@ -684,7 +835,7 @@
             </div>
           </div>
 
-          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:16px;">
+          <div style="background:var(--bg-input); border:1px solid var(--border); padding:16px;">
             <label style="display:flex; align-items:center; gap:8px; font-weight:700; margin-bottom:10px;">
               <input type="checkbox" id="ap-slot2-enabled" checked> Evening Slot (Video #2)
             </label>
@@ -731,19 +882,128 @@
       </div>
     </section>
 
+    <!-- Tab 4: Preview & Approval -->
+    <section id="tab-approval" class="section-block">
+      <div class="header-bar">
+        <div>
+          <h1 class="page-title">Video Preview &amp; Approval Gate</h1>
+          <p class="page-desc">Review rendered reels, edit social captions/hashtags, and unlock manual publication.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="form-group">
+          <label class="form-label">Select Video from Library</label>
+          <select id="preview-selector" class="form-select" onchange="loadVideoDetails(this.value)">
+            <option value="">Loading videos...</option>
+          </select>
+        </div>
+
+        <div class="split-layout" style="margin-top: 20px;">
+          <div class="video-frame">
+            <video id="preview-player" controls preload="metadata">
+              <source src="" type="video/mp4">
+            </video>
+          </div>
+
+          <div>
+            <div class="form-group">
+              <label class="form-label">Video Title</label>
+              <input type="text" id="edit-title" class="form-input">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Caption Copy</label>
+              <textarea id="edit-caption" rows="4" class="form-textarea"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Hashtags (Space separated)</label>
+              <input type="text" id="edit-hashtags" class="form-input">
+            </div>
+
+            <div style="display: flex; gap: 12px; align-items: center; margin-top: 24px; flex-wrap:wrap;">
+              <button class="btn btn-outline" onclick="saveVideoEdits()">💾 Save Changes</button>
+              <button id="btn-approve-toggle" class="btn btn-success" onclick="toggleApproval()">
+                ✅ Approve Video for Publication
+              </button>
+              <span id="approval-status-badge" class="badge badge-pending">Status: Unapproved</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 5: Multi-Publisher -->
+    <section id="tab-publisher" class="section-block">
+      <div class="header-bar">
+        <div>
+          <h1 class="page-title">Multi-Platform Publishing Station</h1>
+          <p class="page-desc">Publish approved videos directly to Instagram Reels and YouTube Shorts.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Select Target Video</h3>
+        <select id="publish-video-select" class="form-select" style="margin-bottom: 20px;">
+          <option value="">Choose an approved video...</option>
+        </select>
+
+        <div class="form-row">
+          <div style="background: var(--bg-input); border: 1px solid var(--border); padding: 20px;">
+            <h4 style="font-size: 15px; margin-bottom: 8px;">📸 Instagram Reels</h4>
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
+              Target: <b id="pub-ig-target">Not Connected</b>
+            </p>
+
+            <div class="form-group">
+              <label class="form-label">Execution Mode</label>
+              <select id="pub-ig-mode" class="form-select">
+                <option value="dry_run" selected>Dry Run (Safe Audit Simulation)</option>
+                <option value="live">Live Publishing (Official Meta Graph API)</option>
+              </select>
+            </div>
+
+            <button class="btn btn-primary" onclick="executePublishInstagram()" style="width:100%;">
+              🚀 Publish to Instagram
+            </button>
+          </div>
+
+          <div style="background: var(--bg-input); border: 1px solid var(--border); padding: 20px;">
+            <h4 style="font-size: 15px; margin-bottom: 8px;">▶️ YouTube Shorts</h4>
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
+              Target: Official YouTube Data API v3
+            </p>
+
+            <div class="form-group">
+              <label class="form-label">Execution Mode</label>
+              <select id="pub-yt-mode" class="form-select">
+                <option value="dry_run" selected>Dry Run (Simulation)</option>
+                <option value="live">Live YouTube Upload (videos.insert)</option>
+              </select>
+            </div>
+
+            <button class="btn btn-primary" onclick="executePublishYouTube()" style="width:100%;">
+              🚀 Upload to YouTube Shorts
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Tab 6: History -->
     <section id="tab-history" class="section-block">
       <div class="header-bar">
         <div>
           <h1 class="page-title">Publication Audit Ledger</h1>
-          <p class="page-desc">Complete immutable record of all live and simulated publications stored in SQLite.</p>
+          <p class="page-desc">Immutable SQLite record of generated videos and multi-platform publications.</p>
         </div>
         <button class="btn btn-outline" onclick="loadHistory()">🔄 Refresh History</button>
       </div>
 
       <div class="card">
-        <h3 class="card-title">Generated Videos & Content Pipeline</h3>
-        <p class="card-subtitle">All videos created by the AI Creative Director with playback and review shortcuts.</p>
+        <h3 class="card-title">Generated Videos &amp; Content Pipeline</h3>
+        <p class="card-subtitle">All videos created by Gemini + Wan 2.2 with playback and approval status.</p>
         <div class="table-wrap">
           <table id="generated-videos-table">
             <thead>
@@ -761,9 +1021,9 @@
         </div>
       </div>
 
-      <div class="card" style="margin-top: 24px;">
+      <div class="card">
         <h3 class="card-title">Publication Audit Ledger</h3>
-        <p class="card-subtitle">Immutable audit trail of all live and simulated publications to Instagram and YouTube.</p>
+        <p class="card-subtitle">Live and simulated publications to Instagram and YouTube.</p>
         <div class="table-wrap">
           <table id="history-table">
             <thead>
@@ -785,13 +1045,19 @@
 
   </main>
 
+  <footer class="studio-footer">
+    <div>ADSYNC LABS // AUTONOMOUS VIDEO ENGINE</div>
+    <div>ACCOUNT: <b id="side-account">Not Connected</b> &nbsp;|&nbsp; DRY-RUN: <b id="side-dryrun" style="color:var(--accent-yellow)">ACTIVE</b></div>
+  </footer>
+
   <div id="toast" class="toast"></div>
 
   <script>
     let currentVideos = [];
     let selectedVideo = null;
     let latestGeneratedVideo = null;
-    let cachedInsights = null;
+    let autopilotEnabledState = false;
+    let lastApiValidation = { instagram: null, youtube: null };
 
     function showToast(msg, type = 'success') {
       const t = document.getElementById('toast');
@@ -892,401 +1158,6 @@
       }
     }
 
-    // =========================================================================
-    // Stage 9: Trends Intelligence
-    // =========================================================================
-
-    async function loadTrends() {
-      try {
-        const res = await fetch('/api/trends');
-        const data = await res.json();
-
-        // 1. Trending Categories / Niche Momentum Cards
-        const catGrid = document.getElementById('category-cards-grid');
-        if (catGrid && data.niche_trends) {
-          catGrid.innerHTML = '';
-          for (const [catName, niche] of Object.entries(data.niche_trends)) {
-            const card = document.createElement('div');
-            card.style.background = 'var(--bg-input)';
-            card.style.border = '1px solid var(--border)';
-            card.style.borderRadius = '10px';
-            card.style.padding = '14px';
-
-            const hashtags = (niche.top_hashtags || []).slice(0, 3).map(h => `#${h}`).join(' ');
-            card.innerHTML = `
-              <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:700;">${catName}</div>
-              <div style="font-size:20px; font-weight:800; color:var(--accent-blue); margin-top:4px;">
-                ${niche.total_reels || niche.reel_count || 0} <span style="font-size:12px; font-weight:500; color:var(--text-dim)">reels</span>
-              </div>
-              <div style="font-size:11.5px; color:var(--text-dim); margin-top:6px;">
-                Momentum: <b style="color:var(--accent-green)">${niche.momentum_score || (niche.momentum ? niche.momentum.toFixed(1) : '85.0')}</b>
-              </div>
-              <div style="font-size:11px; color:var(--accent-yellow); margin-top:4px; word-break:break-all;">
-                ${hashtags || '#Marketing'}
-              </div>
-            `;
-            catGrid.appendChild(card);
-          }
-        }
-
-        // 2. Emerging Topic Clusters
-        const topTbody = document.querySelector('#emerging-topics-table tbody');
-        if (topTbody && data.emerging_topics) {
-          topTbody.innerHTML = '';
-          data.emerging_topics.slice(0, 8).forEach(t => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-              <td><b>${t.topic_label || t.topic_key}</b></td>
-              <td><span class="badge badge-approved">${t.category || 'General'}</span></td>
-              <td><span class="badge badge-published">${t.independent_creator_count || 1} creators</span> (${t.reels_count || 1} reels)</td>
-              <td><b style="color:var(--accent-green)">${t.avg_trending_score || '-'}</b></td>
-              <td>${(t.total_views || 0).toLocaleString()}</td>
-              <td><small style="color:var(--text-muted)">${t.explanation || '-'}</small></td>
-              <td>
-                <button class="btn btn-outline" style="padding:4px 8px; font-size:11px;" onclick="useIdeaInGenerator('${encodeURIComponent(t.topic_label || t.topic_key)}')">
-                  Use Topic
-                </button>
-              </td>
-            `;
-            topTbody.appendChild(tr);
-          });
-        }
-
-        // 3. Discovered Reels
-        const reelsTbody = document.querySelector('#discovered-reels-table tbody');
-        if (reelsTbody && data.trending_reels) {
-          reelsTbody.innerHTML = '';
-          data.trending_reels.slice(0, 15).forEach(r => {
-            const tr = document.createElement('tr');
-            const shortcode = r.shortcode || '';
-            const linkHtml = shortcode
-              ? `<a href="https://instagram.com/p/${shortcode}" target="_blank" style="color:var(--accent-blue); text-decoration:none;">🔗 View</a>`
-              : '-';
-
-            tr.innerHTML = `
-              <td><b>@${r.author_username || 'creator'}</b><br><small style="color:var(--text-dim)">${shortcode}</small></td>
-              <td><span class="badge badge-approved">${r.category || 'Marketing'}</span></td>
-              <td>${(r.views || 0).toLocaleString()}</td>
-              <td>${(r.likes || 0).toLocaleString()} / ${(r.comments || 0).toLocaleString()}</td>
-              <td><b style="color:var(--accent-green)">${r.engagement_score || 0}</b></td>
-              <td>${r.popularity_score || 0}</td>
-              <td><b style="color:var(--accent-yellow)">${r.trending_score || 0}</b></td>
-              <td><small style="color:var(--text-muted)">${r.explanation || 'Solid engagement profile'}</small></td>
-              <td>${linkHtml}</td>
-            `;
-            reelsTbody.appendChild(tr);
-          });
-        }
-      } catch (err) {
-        console.error('Failed to load trends:', err);
-      }
-    }
-
-    async function generateNewIdea() {
-      const cat = document.getElementById('idea-gen-category').value;
-      const btn = document.getElementById('btn-generate-idea');
-      btn.disabled = true;
-      btn.textContent = '⏳ Generating with AI Director...';
-
-      try {
-        const res = await fetch('/api/ideas/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ category: cat })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || 'Idea generation failed');
-
-        showToast(`New Idea Created: "${data.idea.topic}"!`);
-        await loadIdeas();
-      } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '⚡ Generate New Ideas with AI Director';
-      }
-    }
-
-    // =========================================================================
-    // Stage 9: Competitor Intelligence
-    // =========================================================================
-
-    async function loadCompetitors() {
-      try {
-        const res = await fetch('/api/competitors');
-        const comps = await res.json();
-        const tbody = document.querySelector('#competitors-table tbody');
-        tbody.innerHTML = '';
-
-        comps.forEach(c => {
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td>
-              <b>@${c.handle}</b><br>
-              <small style="color:var(--text-muted)">${c.display_name || '-'}</small>
-            </td>
-            <td><span class="badge badge-approved">${c.category || 'General'}</span></td>
-            <td><b>${(c.follower_count || 0).toLocaleString()}</b></td>
-            <td>${(c.following_count || 0).toLocaleString()}</td>
-            <td>${c.posts_count || 0}</td>
-            <td><small style="color:var(--text-muted)">${c.notes || c.bio || '-'}</small></td>
-            <td>
-              <button class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="deleteCompetitor('${c.handle}')">
-                🗑️ Remove
-              </button>
-            </td>
-          `;
-          tbody.appendChild(tr);
-        });
-      } catch (err) {
-        console.error('Failed to load competitors:', err);
-      }
-    }
-
-    async function handleAddCompetitor(e) {
-      e.preventDefault();
-      const handle = document.getElementById('comp-handle').value.trim();
-      const category = document.getElementById('comp-category').value;
-      const notes = document.getElementById('comp-notes').value.trim();
-      const btn = document.getElementById('btn-add-comp');
-
-      btn.disabled = true;
-      btn.textContent = '⏳ Adding & Syncing...';
-
-      try {
-        const res = await fetch('/api/competitors', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ handle, category, notes })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || 'Failed to add competitor');
-
-        showToast(`Competitor @${handle} tracked successfully!`);
-        document.getElementById('comp-handle').value = '';
-        document.getElementById('comp-notes').value = '';
-        await loadCompetitors();
-        await loadCompetitorComparison();
-        loadOverview();
-      } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '➕ Track & Sync Competitor';
-      }
-    }
-
-    async function deleteCompetitor(handle) {
-      if (!confirm(`Are you sure you want to stop tracking @${handle}?`)) return;
-
-      try {
-        const res = await fetch(`/api/competitors/${encodeURIComponent(handle)}`, {
-          method: 'DELETE'
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || 'Delete failed');
-
-        showToast(`Removed @${handle}`);
-        await loadCompetitors();
-        await loadCompetitorComparison();
-        loadOverview();
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    }
-
-    async function loadCompetitorComparison() {
-      try {
-        const res = await fetch('/api/competitors/comparison');
-        const comp = await res.json();
-        const container = document.getElementById('comparison-container');
-        if (!container) return;
-        container.innerHTML = '';
-
-        // Card 1: Reach & Follower Rankings
-        const reachCard = document.createElement('div');
-        reachCard.style.background = 'var(--bg-input)';
-        reachCard.style.border = '1px solid var(--border)';
-        reachCard.style.borderRadius = '10px';
-        reachCard.style.padding = '16px';
-        const reachList = (comp.rankings_by_reach || []).map((h, i) => `<li><b>#${i+1}</b> @${h}</li>`).join('') || '<li>No data</li>';
-        reachCard.innerHTML = `
-          <h4 style="font-size:14px; margin-bottom:8px; color:var(--accent-blue);">🏆 Audience Reach Rankings</h4>
-          <ol style="padding-left:18px; font-size:13px; line-height:1.8;">${reachList}</ol>
-        `;
-        container.appendChild(reachCard);
-
-        // Card 2: Engagement Rankings
-        const engCard = document.createElement('div');
-        engCard.style.background = 'var(--bg-input)';
-        engCard.style.border = '1px solid var(--border)';
-        engCard.style.borderRadius = '10px';
-        engCard.style.padding = '16px';
-        const engList = (comp.rankings_by_engagement || []).map((h, i) => `<li><b>#${i+1}</b> @${h}</li>`).join('') || '<li>No data</li>';
-        engCard.innerHTML = `
-          <h4 style="font-size:14px; margin-bottom:8px; color:var(--accent-green);">⚡ Engagement Rate Rankings</h4>
-          <ol style="padding-left:18px; font-size:13px; line-height:1.8;">${engList}</ol>
-        `;
-        container.appendChild(engCard);
-
-        // Card 3: Popularity & Publishing Volume
-        const popCard = document.createElement('div');
-        popCard.style.background = 'var(--bg-input)';
-        popCard.style.border = '1px solid var(--border)';
-        popCard.style.borderRadius = '10px';
-        popCard.style.padding = '16px';
-        const popList = (comp.rankings_by_popularity || []).map((h, i) => `<li><b>#${i+1}</b> @${h}</li>`).join('') || '<li>No data</li>';
-        popCard.innerHTML = `
-          <h4 style="font-size:14px; margin-bottom:8px; color:var(--accent-yellow);">🔥 Content Popularity Score</h4>
-          <ol style="padding-left:18px; font-size:13px; line-height:1.8;">${popList}</ol>
-        `;
-        container.appendChild(popCard);
-      } catch (err) {
-        console.error('Failed to load competitor comparison:', err);
-      }
-    }
-
-    // =========================================================================
-    // Stage 9: Content & Hook Intelligence
-    // =========================================================================
-
-    async function loadInsights() {
-      try {
-        const res = await fetch('/api/insights');
-        cachedInsights = await res.json();
-
-        // 1. Best Performing Hooks
-        const hookTbody = document.querySelector('#best-hooks-table tbody');
-        if (hookTbody && cachedInsights.best_performing_hooks) {
-          hookTbody.innerHTML = '';
-          cachedInsights.best_performing_hooks.forEach(h => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-              <td><b>${h.category || '-'}</b></td>
-              <td><b style="color:var(--accent-green)">${h.avg_engagement_score || 0}</b></td>
-              <td><span class="badge badge-approved">${h.sample_count || 1} sample(s)</span></td>
-            `;
-            hookTbody.appendChild(tr);
-          });
-        }
-
-        // 2. Video Formats & CTAs
-        const fmtTbody = document.querySelector('#formats-table tbody');
-        if (fmtTbody) {
-          fmtTbody.innerHTML = '';
-          const formats = cachedInsights.best_performing_formats || [
-            { format: 'Tutorial / Screen Recording', signal: 'High retention & software demo validation' },
-            { format: 'Step-by-Step Survival Guide', signal: 'Optimal completion on stick-story animations' },
-            { format: 'Direct Questioning Explainer', signal: 'High comment velocity for lead magnets' }
-          ];
-          formats.forEach(f => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-              <td><b>${f.format || f.category || 'Standard Vertical Short'}</b></td>
-              <td><span class="badge badge-published">Top Quartile</span></td>
-              <td><small style="color:var(--text-muted)">${f.signal || 'Strong engagement velocity'}</small></td>
-            `;
-            fmtTbody.appendChild(tr);
-          });
-        }
-
-        // 3. Render Niche Blueprint
-        renderActiveBlueprint();
-      } catch (err) {
-        console.error('Failed to load insights:', err);
-      }
-    }
-
-    function renderActiveBlueprint() {
-      if (!cachedInsights || !cachedInsights.niche_blueprints) return;
-      const selCat = document.getElementById('niche-blueprint-select').value;
-      const bp = cachedInsights.niche_blueprints[selCat];
-      const box = document.getElementById('blueprint-content-box');
-      if (!box) return;
-
-      if (!bp) {
-        box.innerHTML = `<div style="color:var(--text-muted)">No blueprint found for ${selCat}</div>`;
-        return;
-      }
-
-      const hooks = bp.recommended_hook_categories || ['Contrarian / Myth-Busting', 'Problem-Solution'];
-      const formats = bp.recommended_formats || ['Animation', 'Screen Recording'];
-      const templates = bp.sample_original_hook_templates || [
-        "Why businesses get Instagram views but struggle to convert buyers.",
-        "The single targeting mistake doubling your cost per acquisition."
-      ];
-
-      const templatesHtml = templates.map(t => `
-        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-card); padding:10px 14px; border-radius:8px; margin-bottom:8px; border:1px solid var(--border);">
-          <div style="font-size:13px; font-style:italic;">"${t}"</div>
-          <button class="btn btn-outline" style="padding:4px 10px; font-size:11px; white-space:nowrap;" onclick="useHookInGenerator('${encodeURIComponent(t)}')">
-            ⚡ Use in Generator
-          </button>
-        </div>
-      `).join('');
-
-      box.innerHTML = `
-        <div style="margin-bottom:14px;">
-          <b style="color:var(--accent-blue)">Strategic Rationale:</b>
-          <p style="font-size:13px; color:var(--text-muted); margin-top:4px;">${bp.strategic_rationale || 'High-conversion blueprint optimized for Instagram audiences.'}</p>
-        </div>
-        <div class="form-row" style="margin-bottom:16px;">
-          <div>
-            <b style="font-size:12px; color:var(--text-dim); text-transform:uppercase;">Recommended Structure</b>
-            <div style="font-size:13px; margin-top:4px;"><code>${bp.recommended_structure || 'Hook -> Problem -> Proof -> CTA'}</code></div>
-          </div>
-          <div>
-            <b style="font-size:12px; color:var(--text-dim); text-transform:uppercase;">CTA Strategy</b>
-            <div style="font-size:13px; margin-top:4px; color:var(--accent-green);">${bp.recommended_cta_strategy || 'Comment a keyword for free checklist'}</div>
-          </div>
-        </div>
-        <div>
-          <b style="font-size:12px; color:var(--text-dim); text-transform:uppercase; margin-bottom:8px; display:block;">Sample High-Performing Hook Templates</b>
-          ${templatesHtml}
-        </div>
-      `;
-    }
-
-    function useHookInGenerator(hookEnc) {
-      const hookText = decodeURIComponent(hookEnc);
-      document.getElementById('gen-topic').value = hookText;
-      switchTab('generator');
-    }
-
-    async function loadIdeas() {
-      try {
-        const res = await fetch('/api/ideas');
-        const ideas = await res.json();
-        const tbody = document.querySelector('#ideas-table tbody');
-        tbody.innerHTML = '';
-        ideas.forEach(i => {
-          const tr = document.createElement('tr');
-          const hook = Array.isArray(i.hooks) && i.hooks.length ? i.hooks[0] : (i.hooks || '');
-          tr.innerHTML = `
-            <td><b style="color:var(--accent-green)">${i.opportunity_score}</b></td>
-            <td><span class="badge badge-approved">${i.target_category}</span></td>
-            <td><b>${i.topic}</b><br><small style="color:var(--text-dim)">${i.business_problem || ''}</small></td>
-            <td><code>${i.faceless_short_style}</code></td>
-            <td><i>"${hook}"</i></td>
-            <td>
-              <button class="btn btn-outline" style="padding:4px 8px; font-size:11px;" onclick="useIdeaInGenerator('${encodeURIComponent(i.topic)}')">
-                Use Topic
-              </button>
-            </td>
-          `;
-          tbody.appendChild(tr);
-        });
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    function useIdeaInGenerator(topicEnc) {
-      const topic = decodeURIComponent(topicEnc);
-      document.getElementById('gen-topic').value = topic;
-      switchTab('generator');
-    }
-
     function goToApproval() {
       switchTab('approval');
       if (latestGeneratedVideo) {
@@ -1315,13 +1186,12 @@
       spinner.style.display = 'inline';
       errBox.style.display = 'none';
 
-      // Live progress steps indicator
       let progressStep = 0;
       const progressSteps = [
-        '⏳ Step 1/4: Analyzing topic & generating CreativeBrief...',
+        '⏳ Step 1/4: Writing script & captions with Gemini AI...',
         '🎙️ Step 2/4: Synthesizing Kokoro voice & Whisper word timing...',
-        '🎬 Step 3/4: Capturing 1080x1920 frames in Chrome WebGL & mixing audio...',
-        '📦 Step 4/4: Multiplexing MP4 container & saving to database...'
+        '🎬 Step 3/4: Rendering Wan 2.2 scenes & Ken Burns motion...',
+        '📦 Step 4/4: Exporting MP4 & generating hashtags...'
       ];
       spinner.textContent = progressSteps[0];
       const progressInterval = setInterval(() => {
@@ -1341,10 +1211,9 @@
         let data = await res.json();
         if (!res.ok) throw new Error(data.detail || 'Generation failed');
 
-        // Cloud Worker async polling support (Stage 10.4)
         if (data.status === 'enqueued' && data.poll_url) {
           spinner.textContent = '☁️ Cloud Rendering Worker active: rendering in container...';
-          const maxAttempts = 150; // Allow up to 10 minutes for model downloads and full 1080x1920 video compile
+          const maxAttempts = 150;
           let attempts = 0;
           let lastJobStatus = 'PROCESSING';
           let lastError = '';
@@ -1355,15 +1224,11 @@
             let jobData = null;
             try {
               const pollRes = await fetch(data.poll_url);
-              if (pollRes.ok) {
-                jobData = await pollRes.json();
-              }
+              if (pollRes.ok) jobData = await pollRes.json();
             } catch (netErr) {
               continue;
             }
-
             if (!jobData) continue;
-
             lastJobStatus = jobData.status || lastJobStatus;
             if (jobData.error) lastError = jobData.error;
             if (jobData.error_message) lastError = jobData.error_message;
@@ -1384,25 +1249,18 @@
               completed = true;
               break;
             } else if (jobData.status === 'FAILED') {
-              const failDetail = jobData.error_message || jobData.error || 'Cloud rendering encountered an error';
-              throw new Error(`Cloud worker job failed: ${failDetail}`);
-            } else if (jobData.status === 'UNKNOWN' && jobData.error) {
-              spinner.textContent = `☁️ Connecting to worker: ${jobData.error} (${attempts * 4}s elapsed)...`;
+              throw new Error(`Cloud worker job failed: ${jobData.error_message || jobData.error || 'Error'}`);
             } else {
               spinner.textContent = `☁️ Cloud Worker status: ${jobData.status} (${attempts * 4}s elapsed)...`;
             }
           }
-
           if (!completed || !data.video) {
-            const errDetail = lastError ? ` — Detail: ${lastError}` : '';
-            throw new Error(`Video rendering is taking longer than expected (status: ${lastJobStatus}${errDetail}). The background worker is still processing this job. Please check 'Publication History' or refresh in a couple minutes.`);
+            throw new Error(`Rendering timed out (${lastJobStatus}${lastError ? ' — ' + lastError : ''}).`);
           }
         }
 
         const vid = data.video;
-        if (!vid) {
-          throw new Error('Video data was not returned by the rendering service.');
-        }
+        if (!vid) throw new Error('Video data was not returned.');
         latestGeneratedVideo = {
           video_id: vid.slug,
           video_name: vid.video_name,
@@ -1412,48 +1270,28 @@
           hashtags: data.hashtags || []
         };
 
-        // Render preview inside Generator tab
         document.getElementById('gen-result-title').value = vid.title;
         document.getElementById('gen-result-path').textContent = vid.video_path;
         document.getElementById('gen-result-script').textContent = vid.script_path || `${vid.project_dir}/script.json`;
         document.getElementById('gen-result-brief').textContent = vid.brief_path || `${vid.project_dir}/creative_brief.json`;
         document.getElementById('gen-result-caption').value = data.caption || '';
 
-        // Update Engine & QC Badges (Phase 5 & 6)
         const engineEl = document.getElementById('gen-result-engine');
         const qcEl = document.getElementById('gen-result-qc');
         const engineUsed = data.engine_used || vid.engine_used || 'wan-2.2';
-        if (engineUsed === 'wan-2.2') {
-          engineEl.textContent = 'Wan 2.2 AI Diffusion';
-          engineEl.style.background = 'rgba(56, 189, 248, 0.15)';
-          engineEl.style.color = 'var(--accent-blue)';
-        } else {
-          engineEl.textContent = 'Fast Fallback Slide Engine';
-          engineEl.style.background = 'rgba(245, 158, 11, 0.15)';
-          engineEl.style.color = 'var(--accent-yellow)';
-        }
+        engineEl.textContent = engineUsed.startsWith('wan') ? `Wan 2.2 (${engineUsed})` : 'Fast Fallback Slide Engine';
 
         const qc = data.qc_report || vid.qc_report || {};
-        if (qc.passed) {
-          qcEl.textContent = `QC Passed (${qc.checks?.resolution || '1080x1920'} @ ${qc.checks?.frame_rate || 25}fps)`;
-          qcEl.style.background = 'rgba(16, 185, 129, 0.15)';
-          qcEl.style.color = 'var(--accent-green)';
-        } else if (qc.warnings && qc.warnings.length > 0) {
-          qcEl.textContent = `QC Passed (${qc.warnings.length} warning)`;
-          qcEl.style.background = 'rgba(245, 158, 11, 0.15)';
-          qcEl.style.color = 'var(--accent-yellow)';
-        } else {
-          qcEl.textContent = 'QC Verified';
-        }
-        
+        qcEl.textContent = qc.passed
+          ? `QC Passed (${qc.checks?.resolution || '1080x1920'} @ ${qc.checks?.frame_rate || 25}fps)`
+          : 'QC Verified';
+
         const genPlayer = document.getElementById('gen-result-player');
         genPlayer.src = data.url || `/videos/${vid.video_name}`;
         genPlayer.load();
 
         resCard.style.display = 'block';
-        showToast('Video generated successfully! Displaying preview.');
-
-        // Refresh library and quota in background
+        showToast('Video generated successfully!');
         refreshQuotaBadge();
         loadVideos();
         loadHistory();
@@ -1493,15 +1331,12 @@
     function loadVideoDetails(vidId) {
       selectedVideo = currentVideos.find(v => v.video_id === vidId);
       if (!selectedVideo) return;
-
       const player = document.getElementById('preview-player');
       player.src = selectedVideo.url;
       player.load();
-
       document.getElementById('edit-title').value = selectedVideo.title || '';
       document.getElementById('edit-caption').value = selectedVideo.caption || '';
       document.getElementById('edit-hashtags').value = (selectedVideo.hashtags || []).join(' ');
-
       updateApprovalUI(selectedVideo.approved);
     }
 
@@ -1526,7 +1361,6 @@
       const title = document.getElementById('edit-title').value;
       const caption = document.getElementById('edit-caption').value;
       const hashtags = document.getElementById('edit-hashtags').value.split(' ').filter(Boolean);
-
       try {
         const res = await fetch(`/api/videos/${selectedVideo.video_id}`, {
           method: 'PATCH',
@@ -1584,24 +1418,15 @@
       const vidId = document.getElementById('publish-video-select').value;
       const mode = document.getElementById('pub-ig-mode').value;
       if (!vidId) return showToast('Please select a video', 'error');
-
       try {
         const res = await fetch('/api/publish/instagram', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            video_id: vidId,
-            dry_run: mode === 'dry_run'
-          })
+          body: JSON.stringify({ video_id: vidId, dry_run: mode === 'dry_run' })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || 'Publishing failed');
-
-        if (data.status === 'PUBLISHED') {
-          showToast(`SUCCESS! Live Reel published: ${data.permalink}`);
-        } else {
-          showToast(`Dry Run Verified: ${data.permalink || data.status}`);
-        }
+        showToast(data.status === 'PUBLISHED' ? `Published: ${data.permalink}` : `Dry Run Verified: ${data.permalink || data.status}`);
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -1611,19 +1436,14 @@
       const vidId = document.getElementById('publish-video-select').value;
       const mode = document.getElementById('pub-yt-mode').value;
       if (!vidId) return showToast('Please select a video', 'error');
-
       try {
         const res = await fetch('/api/publish/youtube', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            video_id: vidId,
-            dry_run: mode === 'dry_run'
-          })
+          body: JSON.stringify({ video_id: vidId, dry_run: mode === 'dry_run' })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || 'YouTube upload failed');
-
         showToast(`${data.status}: ${data.permalink}`);
       } catch (err) {
         showToast(err.message, 'error');
@@ -1632,7 +1452,6 @@
 
     async function loadHistory() {
       try {
-        // 1. Load generated video catalog links
         const vRes = await fetch('/api/videos');
         const vids = await vRes.json();
         const vTbody = document.querySelector('#generated-videos-table tbody');
@@ -1646,15 +1465,12 @@
               <td><code>${v.style}</code></td>
               <td><small style="color:var(--accent-blue); word-break:break-all;">${v.file_path}</small></td>
               <td>${v.approved ? '<span class="badge badge-approved">Approved</span>' : '<span class="badge badge-pending">Unapproved</span>'}</td>
-              <td>
-                <a href="${v.url}" target="_blank" class="btn btn-outline" style="padding:4px 8px; font-size:11px; text-decoration:none;">▶️ Play MP4</a>
-              </td>
+              <td><a href="${v.url}" target="_blank" class="btn btn-outline" style="padding:5px 10px; font-size:11px; text-decoration:none;">▶️ Play MP4</a></td>
             `;
             vTbody.appendChild(tr);
           });
         }
 
-        // 2. Load publication audit history
         const res = await fetch('/api/publications');
         const pubs = await res.json();
         const tbody = document.querySelector('#history-table tbody');
@@ -1668,7 +1484,6 @@
           const permalinkHtml = p.permalink
             ? `<a href="${p.permalink}" target="_blank" style="color:var(--accent-blue)">${p.permalink}</a>`
             : '-';
-          
           tr.innerHTML = `
             <td>${p.created_at || '-'}</td>
             <td><code>${p.publication_id}</code></td>
@@ -1684,12 +1499,6 @@
         console.error(e);
       }
     }
-
-    // =========================================================================
-    // Daily Autopilot Controls & Live API Validation
-    // =========================================================================
-    let autopilotEnabledState = false;
-    let lastApiValidation = { instagram: null, youtube: null };
 
     async function loadAutopilot() {
       try {
@@ -1771,7 +1580,6 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || 'Failed to save credentials');
 
-        // Clear password fields after saving
         document.getElementById('cred-ig-token').value = '';
         document.getElementById('cred-yt-secret').value = '';
         document.getElementById('cred-yt-refresh').value = '';
@@ -1818,20 +1626,16 @@
         if (data.instagram) {
           lastApiValidation.instagram = data.instagram;
           const el = document.getElementById('ap-ig-status');
-          if (data.instagram.valid) {
-            el.innerHTML = `<span style="color:var(--accent-green)">✅ Valid (@${data.instagram.username})</span>`;
-          } else {
-            el.innerHTML = `<span style="color:var(--accent-red)">⚠️ Invalid: ${data.instagram.error}</span>`;
-          }
+          el.innerHTML = data.instagram.valid
+            ? `<span style="color:var(--accent-green)">✅ Valid (@${data.instagram.username})</span>`
+            : `<span style="color:var(--accent-red)">⚠️ Invalid: ${data.instagram.error}</span>`;
         }
         if (data.youtube) {
           lastApiValidation.youtube = data.youtube;
           const el = document.getElementById('ap-yt-status');
-          if (data.youtube.valid) {
-            el.innerHTML = `<span style="color:var(--accent-green)">✅ Valid (${data.youtube.channel})</span>`;
-          } else {
-            el.innerHTML = `<span style="color:var(--accent-red)">⚠️ Invalid: ${data.youtube.error}</span>`;
-          }
+          el.innerHTML = data.youtube.valid
+            ? `<span style="color:var(--accent-green)">✅ Valid (${data.youtube.channel})</span>`
+            : `<span style="color:var(--accent-red)">⚠️ Invalid: ${data.youtube.error}</span>`;
         }
         return data;
       } catch (e) {
@@ -1950,7 +1754,6 @@
       }
     }
 
-    // Initial boot
     loadOverview();
   </script>
 </body>
