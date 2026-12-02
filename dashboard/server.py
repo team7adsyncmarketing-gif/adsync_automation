@@ -145,10 +145,7 @@ init_catalog_schema()
 
 
 # Sync existing videos on startup
-def sync_existing_videos()
-
-from dashboard.credentials import load_saved_credentials_into_env
-load_saved_credentials_into_env():
+def sync_existing_videos():
     if not VIDEOS_DIR.exists():
         return
     with get_db() as conn:
