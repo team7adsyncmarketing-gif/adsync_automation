@@ -118,6 +118,16 @@ def get_credentials_summary() -> Dict[str, Any]:
     """Returns current account IDs and masked token status without exposing full secrets."""
     load_saved_credentials_into_env()
     PublisherConfig.from_env()
+
+    hf_list: list = []
+    for t in os.environ.get("HF_TOKENS", "").split(","):
+        tc = t.strip()
+        if tc and tc not in hf_list:
+            hf_list.append(tc)
+    single_hf = os.environ.get("HF_TOKEN", "").strip()
+    if single_hf and single_hf not in hf_list:
+        hf_list.append(single_hf)
+
     return {
         "instagram_account_id": os.environ.get("INSTAGRAM_ACCOUNT_ID", "").strip(),
         "instagram_token_masked": _mask_secret(os.environ.get("INSTAGRAM_ACCESS_TOKEN", "").strip()),
@@ -125,7 +135,9 @@ def get_credentials_summary() -> Dict[str, Any]:
         "youtube_secret_masked": _mask_secret(os.environ.get("YOUTUBE_CLIENT_SECRET", "").strip()),
         "youtube_refresh_masked": _mask_secret(os.environ.get("YOUTUBE_REFRESH_TOKEN", "").strip()),
         "github_token_masked": _mask_secret(os.environ.get("GITHUB_TOKEN", "").strip()),
-        "hf_tokens_count": len([t for t in os.environ.get("HF_TOKENS", "").split(",") if t.strip()]),
+        "gemini_masked": _mask_secret(os.environ.get("GEMINI_API_KEY", "").strip()),
+        "hf_tokens_count": len(hf_list),
+        "hf_tokens_masked": [_mask_secret(t) for t in hf_list],
     }
 
 

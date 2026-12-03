@@ -551,6 +551,8 @@
             Live System Telemetry
           </div>
           <div style="font-size:13px;"><b>Gemini AI Script Engine:</b> <span id="cfg-gemini-status">Checking...</span></div>
+          <div style="font-size:13px;"><b>Hugging Face ZeroGPU:</b> <span id="cfg-hf-status">Checking...</span></div>
+          <div style="font-size:13px;"><b>GitHub 7GB Runner:</b> <span id="cfg-gh-status">Checking...</span></div>
           <div style="font-size:13px;"><b>Instagram Target:</b> <span id="cfg-ig-acc">Loading...</span></div>
           <div style="font-size:13px;"><b>Instagram Dry-Run:</b> <span id="cfg-ig-dry">Loading...</span></div>
           <div style="font-size:13px;"><b>Supabase Storage:</b> <span id="cfg-sb-status" style="color:var(--accent-green)">Connected (adsync-reels)</span></div>
@@ -1115,6 +1117,18 @@
           gemEl.textContent = data.config.gemini_configured ? 'Active (Gemini Flash)' : 'Missing GEMINI_API_KEY';
           gemEl.style.color = data.config.gemini_configured ? 'var(--accent-green)' : 'var(--accent-red)';
         }
+        const hfEl = document.getElementById('cfg-hf-status');
+        if (hfEl) {
+          const cnt = data.config.hf_tokens_count || 0;
+          const list = (data.config.hf_tokens_masked || []).join(', ');
+          hfEl.textContent = cnt > 0 ? `${cnt} token(s) active (${list})` : 'Missing HF_TOKEN';
+          hfEl.style.color = cnt > 0 ? 'var(--accent-green)' : 'var(--accent-red)';
+        }
+        const ghEl = document.getElementById('cfg-gh-status');
+        if (ghEl) {
+          ghEl.textContent = data.config.github_configured ? 'Connected (7GB Cloud Dispatch)' : 'Not set (Using Render)';
+          ghEl.style.color = data.config.github_configured ? 'var(--accent-green)' : 'var(--text-muted)';
+        }
         document.getElementById('side-account').textContent = data.config.instagram_account;
         const pubIgEl = document.getElementById('pub-ig-target');
         if (pubIgEl) pubIgEl.textContent = data.config.instagram_account;
@@ -1531,7 +1545,8 @@
         document.getElementById('cred-yt-secret-mask').textContent = s.youtube_secret_masked ? `(Current: ${s.youtube_secret_masked})` : '(Not set)';
         document.getElementById('cred-yt-refresh-mask').textContent = s.youtube_refresh_masked ? `(Current: ${s.youtube_refresh_masked})` : '(Not set)';
         document.getElementById('cred-gh-mask').textContent = s.github_token_masked ? `(Current: ${s.github_token_masked})` : '(Optional)';
-        document.getElementById('cred-hf-count').textContent = s.hf_tokens_count ? `(${s.hf_tokens_count} rotation token(s) active)` : '(Using default HF_TOKEN)';
+        const hfList = (s.hf_tokens_masked || []).map((m, i) => `#${i+1} ${m}`).join(' | ');
+        document.getElementById('cred-hf-count').textContent = s.hf_tokens_count ? `(${s.hf_tokens_count} active: ${hfList})` : '(None set)';
       } catch (e) {
         console.error(e);
       }

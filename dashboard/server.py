@@ -213,8 +213,9 @@ def _safe_count(cursor, sql: str) -> int:
 
 @app.get("/api/overview")
 def get_overview():
-    from dashboard.credentials import load_saved_credentials_into_env
+    from dashboard.credentials import load_saved_credentials_into_env, get_credentials_summary
     load_saved_credentials_into_env()
+    cred_summary = get_credentials_summary()
     cfg = PublisherConfig.from_env()
     with get_db() as conn:
         c = conn.cursor()
@@ -250,7 +251,10 @@ def get_overview():
             "instagram_dry_run": cfg.dry_run,
             "supabase_bucket": cfg.supabase_bucket,
             "supabase_configured": bool(cfg.supabase_url and cfg.supabase_key),
-            "gemini_configured": bool(os.environ.get("GEMINI_API_KEY", "").strip())
+            "gemini_configured": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
+            "hf_tokens_count": cred_summary.get("hf_tokens_count", 0),
+            "hf_tokens_masked": cred_summary.get("hf_tokens_masked", []),
+            "github_configured": bool(cred_summary.get("github_token_masked")),
         }
     }
 
@@ -394,8 +398,9 @@ def update_autopilot_config(req: AutopilotConfigRequest):
 def trigger_autopilot_now(background_tasks: BackgroundTasks, slot_id: Optional[int] = None):
     """Triggers a single Autopilot video generation & publish cycle immediately from the Dashboard."""
     from dashboard.autopilot import load_autopilot_config, run_autopilot_pipeline
-    from dashboard.credentials import load_saved_credentials_into_env
+    from dashboard.credentials import load_saved_credentials_into_env, get_credentials_summary
     load_saved_credentials_into_env()
+    cred_summary = get_credentials_summary()
     cfg = load_autopilot_config()
     slot = next((s for s in cfg.get("slots", []) if s.get("id") == slot_id), None)
 
