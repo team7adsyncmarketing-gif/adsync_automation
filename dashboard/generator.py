@@ -740,6 +740,7 @@ def generate_short(
         }
         v_mode = mode_map.get(chosen_style, "human-story")
         print(f"[Generator] Rendering with Wan 2.2 AI Video engine ({slug}) [Mode: {v_mode}]...")
+        last_wan_err = ""
         try:
             rendered = render_wan_marketing_video(
                 proj_dir,
@@ -751,12 +752,14 @@ def generate_short(
             if rendered:
                 engine_used = f"wan-2.2-{v_mode}"
         except Exception as wan_err:
+            last_wan_err = str(wan_err)
             print(f"[Generator] Wan 2.2 render exception: {wan_err}. Triggering fallback.")
             rendered = False
 
     if not rendered:
         if not allow_fallback:
-            raise RuntimeError("Wan 2.2 AI video generation failed (check HF_TOKEN and daily quota). Refused to fall back to static slideshow.")
+            detail = last_wan_err or "Wan 2.2 returned False (check ffmpeg/HF_TOKEN)"
+            raise RuntimeError(f"Render failed: {detail}. Refused to fall back to static slideshow.")
         print(f"[Generator] Rendering via Fast FFmpeg/Pillow fallback engine ({slug})...")
         try:
             rendered = render_fast_marketing_video(proj_dir, final_mp4, script_data)
