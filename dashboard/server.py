@@ -294,11 +294,12 @@ class SaveCredentialsRequest(BaseModel):
     youtube_client_id: Optional[str] = None
     youtube_client_secret: Optional[str] = None
     youtube_refresh_token: Optional[str] = None
+    github_token: Optional[str] = None
 
 
 @app.post("/api/credentials/save")
 def save_credentials_api(req: SaveCredentialsRequest):
-    """Saves Instagram & YouTube API credentials to SQLite + env and validates them."""
+    """Saves Instagram, YouTube & GitHub credentials to SQLite + Supabase + env and validates them."""
     from dashboard.credentials import (
         save_platform_credentials,
         get_credentials_summary,
@@ -311,6 +312,7 @@ def save_credentials_api(req: SaveCredentialsRequest):
         "YOUTUBE_CLIENT_ID": req.youtube_client_id,
         "YOUTUBE_CLIENT_SECRET": req.youtube_client_secret,
         "YOUTUBE_REFRESH_TOKEN": req.youtube_refresh_token,
+        "GITHUB_TOKEN": req.github_token,
     })
     return {
         "status": "saved",
@@ -394,12 +396,53 @@ def update_autopilot_config(req: AutopilotConfigRequest):
 
 @app.post("/api/autopilot/run-now")
 def trigger_autopilot_now(background_tasks: BackgroundTasks, slot_id: Optional[int] = None):
-    """Triggers a single Autopilot video generation & publish cycle in the background (no HTTP timeout)."""
+    """Triggers a single Autopilot video generation & publish cycle immediately from the Dashboard."""
     from dashboard.autopilot import load_autopilot_config, run_autopilot_pipeline
+    from dashboard.credentials import load_saved_credentials_into_env
+    load_saved_credentials_into_env()
     cfg = load_autopilot_config()
     slot = next((s for s in cfg.get("slots", []) if s.get("id") == slot_id), None)
+
+    gh_token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if gh_token:
+        import urllib.request
+        repo = os.environ.get("GITHUB_REPO", "team7adsyncmarketing-gif/adsync_automation").strip()
+        dispatch_url = f"https://api.github.com/repos/{repo}/actions/workflows/daily-autopilot.yml/dispatches"
+        inputs = {
+            "style": (slot or {}).get("style") or "random",
+            "duration_mode": cfg.get("duration_mode", "random"),
+            "live_mode": "true" if cfg.get("live_mode") else "false",
+            "auto_instagram": "true" if cfg.get("auto_instagram", True) else "false",
+            "auto_youtube": "true" if cfg.get("auto_youtube", False) else "false",
+        }
+        req = urllib.request.Request(
+            dispatch_url,
+            data=json.dumps({"ref": "main", "inputs": inputs}).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {gh_token}",
+                "Accept": "application/vnd.github+json",
+                "User-Agent": "AdSync-ControlCenter",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if resp.status in (200, 201, 204):
+                    return {
+                        "status": "dispatched",
+                        "runner": "github-actions",
+                        "message": "Triggered 7GB RAM cloud pipeline! Video will generate & publish in ~2-3 mins."
+                    }
+        except Exception as gh_err:
+            print(f"[Autopilot] GitHub dispatch fallback to local background: {gh_err}")
+
     background_tasks.add_task(run_autopilot_pipeline, slot=slot, cfg=cfg)
-    return {"status": "started", "message": "Autopilot video generation started in background."}
+    return {
+        "status": "started",
+        "runner": "render-background",
+        "message": "Autopilot video generation started in background! Check Recent Runs in ~2-3 mins."
+    }
 
 
 @app.post("/api/autopilot/tick")
