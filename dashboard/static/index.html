@@ -780,6 +780,10 @@
               <label class="form-label">GitHub Token (Optional — 7GB Cloud Run Now) <small id="cred-gh-mask" style="color:var(--accent-blue)"></small></label>
               <input type="password" id="cred-gh-token" class="form-input" placeholder="Paste GitHub PAT (actions:write) to trigger 7GB runner from here">
             </div>
+            <div class="form-group">
+              <label class="form-label">Hugging Face Tokens (Comma-separated Rotation) <small id="cred-hf-count" style="color:var(--accent-blue)"></small></label>
+              <input type="password" id="cred-hf-tokens" class="form-input" placeholder="hf_token1,hf_token2,hf_token3 (auto-rotates on ZeroGPU limit)">
+            </div>
           </div>
           <div>
             <div class="form-group">
@@ -1527,6 +1531,7 @@
         document.getElementById('cred-yt-secret-mask').textContent = s.youtube_secret_masked ? `(Current: ${s.youtube_secret_masked})` : '(Not set)';
         document.getElementById('cred-yt-refresh-mask').textContent = s.youtube_refresh_masked ? `(Current: ${s.youtube_refresh_masked})` : '(Not set)';
         document.getElementById('cred-gh-mask').textContent = s.github_token_masked ? `(Current: ${s.github_token_masked})` : '(Optional)';
+        document.getElementById('cred-hf-count').textContent = s.hf_tokens_count ? `(${s.hf_tokens_count} rotation token(s) active)` : '(Using default HF_TOKEN)';
       } catch (e) {
         console.error(e);
       }
@@ -1540,6 +1545,7 @@
         youtube_client_secret: document.getElementById('cred-yt-secret').value.trim() || null,
         youtube_refresh_token: document.getElementById('cred-yt-refresh').value.trim() || null,
         github_token: document.getElementById('cred-gh-token').value.trim() || null,
+        hf_tokens: document.getElementById('cred-hf-tokens').value.trim() || null,
       };
       try {
         const res = await fetch('/api/credentials/save', {
@@ -1554,6 +1560,7 @@
         document.getElementById('cred-yt-secret').value = '';
         document.getElementById('cred-yt-refresh').value = '';
         document.getElementById('cred-gh-token').value = '';
+        document.getElementById('cred-hf-tokens').value = '';
         await loadCredentialsSummary();
         await loadOverview();
 

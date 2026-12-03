@@ -289,6 +289,7 @@ class SaveCredentialsRequest(BaseModel):
     youtube_client_secret: Optional[str] = None
     youtube_refresh_token: Optional[str] = None
     github_token: Optional[str] = None
+    hf_tokens: Optional[str] = None
 
 
 @app.post("/api/credentials/save")
@@ -307,6 +308,7 @@ def save_credentials_api(req: SaveCredentialsRequest):
         "YOUTUBE_CLIENT_SECRET": req.youtube_client_secret,
         "YOUTUBE_REFRESH_TOKEN": req.youtube_refresh_token,
         "GITHUB_TOKEN": req.github_token,
+        "HF_TOKENS": req.hf_tokens,
     })
     return {
         "status": "saved",

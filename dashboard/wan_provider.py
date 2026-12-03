@@ -101,8 +101,35 @@ class WanVideoProvider:
         self.space_host = space_host.rstrip("/")
         self.api_endpoint = f"{self.space_host}/gradio_api/call/generate_video"
         self.max_daily_limit = max_daily_limit
-        self.hf_token = hf_token or os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN")
+
+        tokens: List[str] = []
+        raw_multi = os.environ.get("HF_TOKENS", "")
+        for t in raw_multi.split(","):
+            t_clean = t.strip()
+            if t_clean and t_clean not in tokens:
+                tokens.append(t_clean)
+        single = (hf_token or os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN") or "").strip()
+        if single and single not in tokens:
+            tokens.append(single)
+
+        self.hf_tokens: List[str] = tokens
+        self._token_idx: int = 0
+        self.hf_token: Optional[str] = self.hf_tokens[0] if self.hf_tokens else None
         self.last_error: str = ""
+
+    def _current_token(self) -> Optional[str]:
+        if not self.hf_tokens:
+            return None
+        return self.hf_tokens[self._token_idx % len(self.hf_tokens)]
+
+    def _rotate_token(self) -> bool:
+        """Rotates to the next HF token if multiple are configured. Returns True if rotated."""
+        if len(self.hf_tokens) <= 1:
+            return False
+        self._token_idx = (self._token_idx + 1) % len(self.hf_tokens)
+        self.hf_token = self._current_token()
+        print(f"[WanProvider] Rotated to HF token #{self._token_idx + 1}/{len(self.hf_tokens)}")
+        return True
 
     def _load_quota_data(self) -> Dict[str, Any]:
         today = time.strftime("%Y-%m-%d")
@@ -341,12 +368,14 @@ class WanVideoProvider:
             ]
         }
 
-        for attempt in range(max_retries + 1):
+        total_attempts = max(max_retries + 1, len(self.hf_tokens))
+        for attempt in range(total_attempts):
             try:
                 rem = self.get_remaining_quota()
                 if rem <= 0:
                     raise WanQuotaExceededError(f"Wan 2.2 daily quota reached ({self.max_daily_limit}/{self.max_daily_limit}).")
-                print(f"[WanProvider] Remaining quota: {rem}/{self.max_daily_limit}. Enqueueing to {self.space_host}...")
+                active_tok = self._current_token()
+                print(f"[WanProvider] Remaining quota: {rem}/{self.max_daily_limit} (Token {self._token_idx + 1}/{max(1, len(self.hf_tokens))}). Enqueueing to {self.space_host}...")
 
                 t_start = time.time()
                 req_body = json.dumps(payload).encode("utf-8")
@@ -354,8 +383,8 @@ class WanVideoProvider:
                     "Content-Type": "application/json",
                     "User-Agent": "AdSync-WanProvider/2.0"
                 }
-                if self.hf_token:
-                    headers["Authorization"] = f"Bearer {self.hf_token}"
+                if active_tok:
+                    headers["Authorization"] = f"Bearer {active_tok}"
 
                 req = urllib.request.Request(
                     self.api_endpoint,
@@ -378,8 +407,8 @@ class WanVideoProvider:
                     "User-Agent": "AdSync-WanProvider/2.0",
                     "Accept": "text/event-stream"
                 }
-                if self.hf_token:
-                    stream_headers["Authorization"] = f"Bearer {self.hf_token}"
+                if active_tok:
+                    stream_headers["Authorization"] = f"Bearer {active_tok}"
 
                 stream_req = urllib.request.Request(
                     stream_url,
@@ -428,16 +457,19 @@ class WanVideoProvider:
                     raise WanProviderError("Downloaded video file is corrupt or empty.")
 
             except WanQuotaExceededError as q_err:
+                self.last_error = str(q_err)
                 print(f"[WanProvider] Quota notice: {q_err}")
                 return None
             except Exception as err:
-                print(f"[WanProvider] Attempt {attempt + 1}/{max_retries + 1} notice: {err}")
-                if attempt < max_retries:
-                    wait_s = 8 * (attempt + 1)
-                    print(f"[WanProvider] Waiting {wait_s}s for remote ZeroGPU queue before retry...")
+                self.last_error = str(err)
+                print(f"[WanProvider] Attempt {attempt + 1}/{total_attempts} notice: {err}")
+                rotated = self._rotate_token()
+                if attempt < total_attempts - 1:
+                    wait_s = 2 if rotated else 8 * (attempt + 1)
+                    print(f"[WanProvider] Waiting {wait_s}s before retry...")
                     time.sleep(wait_s)
                 else:
-                    print(f"[WanProvider] Attempts exhausted. Returning None for fallback.")
+                    print("[WanProvider] Attempts exhausted. Returning None for fallback.")
                     return None
 
         return None

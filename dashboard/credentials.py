@@ -21,6 +21,7 @@ CREDENTIAL_KEYS = [
     "YOUTUBE_REFRESH_TOKEN",
     "YOUTUBE_ACCESS_TOKEN",
     "GITHUB_TOKEN",
+    "HF_TOKENS",
 ]
 
 
@@ -124,6 +125,7 @@ def get_credentials_summary() -> Dict[str, Any]:
         "youtube_secret_masked": _mask_secret(os.environ.get("YOUTUBE_CLIENT_SECRET", "").strip()),
         "youtube_refresh_masked": _mask_secret(os.environ.get("YOUTUBE_REFRESH_TOKEN", "").strip()),
         "github_token_masked": _mask_secret(os.environ.get("GITHUB_TOKEN", "").strip()),
+        "hf_tokens_count": len([t for t in os.environ.get("HF_TOKENS", "").split(",") if t.strip()]),
     }
 
 
