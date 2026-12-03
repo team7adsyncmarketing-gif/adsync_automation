@@ -86,6 +86,17 @@ def save_platform_credentials(updates: Dict[str, Optional[str]]) -> Dict[str, st
         if k in updates and updates[k] is not None:
             val = str(updates[k]).strip()
             if val:
+                if k == "HF_TOKENS":
+                    merged_hf: list = []
+                    for existing_t in str(current.get("HF_TOKENS", "")).split(","):
+                        ec = existing_t.strip()
+                        if ec and ec not in merged_hf:
+                            merged_hf.append(ec)
+                    for new_t in val.split(","):
+                        nc = new_t.strip()
+                        if nc and nc not in merged_hf:
+                            merged_hf.append(nc)
+                    val = ",".join(merged_hf)
                 current[k] = val
                 os.environ[k] = val
     with _get_conn() as conn:

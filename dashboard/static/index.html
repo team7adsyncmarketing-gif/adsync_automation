@@ -780,11 +780,11 @@
             </div>
             <div class="form-group">
               <label class="form-label">GitHub Token (Optional — 7GB Cloud Run Now) <small id="cred-gh-mask" style="color:var(--accent-blue)"></small></label>
-              <input type="password" id="cred-gh-token" class="form-input" placeholder="Paste GitHub PAT (actions:write) to trigger 7GB runner from here">
+              <input type="password" id="cred-gh-token" autocomplete="new-password" class="form-input" placeholder="Paste GitHub PAT (github_pat_... with actions:write)">
             </div>
             <div class="form-group">
-              <label class="form-label">Hugging Face Tokens (Comma-separated Rotation) <small id="cred-hf-count" style="color:var(--accent-blue)"></small></label>
-              <input type="password" id="cred-hf-tokens" class="form-input" placeholder="hf_token1,hf_token2,hf_token3 (auto-rotates on ZeroGPU limit)">
+              <label class="form-label">Add Hugging Face Token(s) (Auto-Appends to Rotation) <small id="cred-hf-count" style="color:var(--accent-blue)"></small></label>
+              <input type="password" id="cred-hf-tokens" autocomplete="new-password" class="form-input" placeholder="Paste 1 or more hf_... tokens (comma-separated) to add">
             </div>
           </div>
           <div>
