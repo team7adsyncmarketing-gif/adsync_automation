@@ -213,7 +213,10 @@ def run_autopilot_pipeline(slot: Optional[Dict[str, Any]] = None, cfg: Optional[
             speed=1.0,
             music="bed",
             duration=chosen_duration,
+            allow_fallback=False,
         )
+        if not str(res.get("engine_used", "")).startswith("wan"):
+            raise RuntimeError(f"Refused to publish non-Wan video (engine={res.get('engine_used')}).")
         video_id = res["slug"]
         cta_text = res.get("cta") or "Tap the link in bio to scale your pipeline."
         social = director.generate_caption_and_hashtags(topic=topic, cta=cta_text)

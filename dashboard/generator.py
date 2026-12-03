@@ -607,7 +607,8 @@ def generate_short(
     music: str = "bed",
     lines: Optional[List[Dict[str, str]]] = None,
     custom_name: Optional[str] = None,
-    duration: int = 16
+    duration: int = 16,
+    allow_fallback: bool = True
 ) -> Dict[str, Any]:
     """Build a faceless short project end-to-end using AICreativeDirector and skill scripts."""
     SHORTS_OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -759,6 +760,8 @@ def generate_short(
             rendered = False
 
     if not rendered:
+        if not allow_fallback:
+            raise RuntimeError("Wan 2.2 AI video generation failed (check HF_TOKEN and daily quota). Refused to fall back to static slideshow.")
         print(f"[Generator] Rendering via Fast FFmpeg/Pillow fallback engine ({slug})...")
         try:
             rendered = render_fast_marketing_video(proj_dir, final_mp4, script_data)
