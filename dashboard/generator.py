@@ -471,6 +471,11 @@ def render_wan_marketing_video(
         )
         if not clip or not clip.is_file():
             reason = getattr(provider, "last_error", "") or "Unknown Wan 2.2 error"
+            if len(act_clip_files) >= 2:
+                print(f"[WanRenderer] ZeroGPU quota reached at act {act_idx + 1}/{len(distinct_acts)} ({reason}). Completing video with {len(act_clip_files)} real AI clips.")
+                for rem_idx in range(act_idx, len(distinct_acts)):
+                    act_clip_files[rem_idx] = act_clip_files[rem_idx % len(act_clip_files)]
+                break
             print(f"[WanRenderer] Wan 2.2 clip generation failed for act {act_idx}: {reason}")
             raise RuntimeError(f"Wan 2.2 ZeroGPU error: {reason}")
         act_clip_files[act_idx] = clip
