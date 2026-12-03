@@ -943,12 +943,6 @@ def publish_instagram_api(req: PublishInstagramRequest, _auth: bool = Depends(ve
         if not vid:
             raise HTTPException(status_code=404, detail="Video not found in catalog")
 
-        if not vid["approved"]:
-            raise HTTPException(
-                status_code=403,
-                detail="Manual Approval Required: Video must be approved before publishing."
-            )
-
     cfg = PublisherConfig.from_env()
     manager = ReelPublishManager(cfg)
 
@@ -1008,12 +1002,6 @@ def publish_youtube_api(req: PublishYouTubeRequest, _auth: bool = Depends(verify
         vid = c.fetchone()
         if not vid:
             raise HTTPException(status_code=404, detail="Video not found in catalog")
-
-        if not vid["approved"]:
-            raise HTTPException(
-                status_code=403,
-                detail="Manual Approval Required: Video must be approved before publishing."
-            )
 
     publisher = YouTubePublisher(dry_run=req.dry_run)
     title = req.title or vid["title"]

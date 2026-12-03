@@ -506,7 +506,6 @@
       <li><button class="nav-btn active" data-tab="overview" onclick="switchTab('overview')">Overview</button></li>
       <li><button class="nav-btn" data-tab="generator" onclick="switchTab('generator')">Video Studio</button></li>
       <li><button class="nav-btn" data-tab="autopilot" onclick="switchTab('autopilot')">Autopilot</button></li>
-      <li><button class="nav-btn" data-tab="approval" onclick="switchTab('approval')">Approval</button></li>
       <li><button class="nav-btn" data-tab="publisher" onclick="switchTab('publisher')">Publisher</button></li>
       <li><button class="nav-btn" data-tab="history" onclick="switchTab('history')">Ledger</button></li>
     </ul>
@@ -671,8 +670,8 @@
               </h4>
             </div>
             <div style="display:flex; gap: 10px;">
-              <button class="btn btn-outline" style="font-size: 11px; padding: 7px 12px;" onclick="goToApproval()">
-                👁️ Open in Approval
+              <button class="btn btn-outline" style="font-size: 11px; padding: 7px 12px;" onclick="switchTab('publisher')">
+                🚀 Open in Publisher
               </button>
               <button class="btn btn-outline" style="font-size: 11px; padding: 7px 12px;" onclick="goToHistory()">
                 📜 View in Ledger
@@ -876,7 +875,10 @@
       </div>
 
       <div class="card">
-        <h3 class="card-title">Recent Autopilot Runs</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 class="card-title">Recent Autopilot Runs (Live Synced Across Cloud &amp; Local)</h3>
+          <button class="btn btn-outline" style="font-size:11px; padding:6px 12px;" onclick="loadAutopilot()">🔄 Refresh Runs</button>
+        </div>
         <div class="table-wrap">
           <table id="autopilot-logs-table">
             <thead>
@@ -892,58 +894,6 @@
             </thead>
             <tbody></tbody>
           </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab 4: Preview & Approval -->
-    <section id="tab-approval" class="section-block">
-      <div class="header-bar">
-        <div>
-          <h1 class="page-title">Video Preview &amp; Approval Gate</h1>
-          <p class="page-desc">Review rendered reels, edit social captions/hashtags, and unlock manual publication.</p>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="form-group">
-          <label class="form-label">Select Video from Library</label>
-          <select id="preview-selector" class="form-select" onchange="loadVideoDetails(this.value)">
-            <option value="">Loading videos...</option>
-          </select>
-        </div>
-
-        <div class="split-layout" style="margin-top: 20px;">
-          <div class="video-frame">
-            <video id="preview-player" controls preload="metadata">
-              <source src="" type="video/mp4">
-            </video>
-          </div>
-
-          <div>
-            <div class="form-group">
-              <label class="form-label">Video Title</label>
-              <input type="text" id="edit-title" class="form-input">
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Caption Copy</label>
-              <textarea id="edit-caption" rows="4" class="form-textarea"></textarea>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Hashtags (Space separated)</label>
-              <input type="text" id="edit-hashtags" class="form-input">
-            </div>
-
-            <div style="display: flex; gap: 12px; align-items: center; margin-top: 24px; flex-wrap:wrap;">
-              <button class="btn btn-outline" onclick="saveVideoEdits()">💾 Save Changes</button>
-              <button id="btn-approve-toggle" class="btn btn-success" onclick="toggleApproval()">
-                ✅ Approve Video for Publication
-              </button>
-              <span id="approval-status-badge" class="badge badge-pending">Status: Unapproved</span>
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -1546,14 +1496,17 @@
         if (tbody) {
           tbody.innerHTML = '';
           (data.logs || []).forEach(l => {
+            const igLink = l.ig_permalink ? `<br><a href="${l.ig_permalink}" target="_blank" style="font-size:11px; color:var(--accent-blue); font-weight:600;">View Reel ↗</a>` : '';
+            const ytLink = l.yt_permalink ? `<br><a href="${l.yt_permalink}" target="_blank" style="font-size:11px; color:var(--accent-blue); font-weight:600;">View Short ↗</a>` : '';
+            const errNote = l.error_message ? `<br><small style="color:var(--accent-red);">${l.error_message}</small>` : '';
             const tr = document.createElement('tr');
             tr.innerHTML = `
               <td>${l.created_at || '-'}</td>
-              <td><b>${l.topic || '-'}</b></td>
+              <td><b>${l.topic || '-'}</b>${errNote}</td>
               <td><code>${l.style || '-'}</code></td>
               <td>${l.duration_sec || 16}s</td>
-              <td><span class="badge ${l.ig_status === 'PUBLISHED' ? 'badge-published' : 'badge-pending'}">${l.ig_status || '-'}</span></td>
-              <td><span class="badge ${l.yt_status === 'PUBLISHED' ? 'badge-published' : 'badge-pending'}">${l.yt_status || '-'}</span></td>
+              <td><span class="badge ${l.ig_status === 'PUBLISHED' ? 'badge-published' : 'badge-pending'}">${l.ig_status || '-'}</span>${igLink}</td>
+              <td><span class="badge ${l.yt_status === 'PUBLISHED' ? 'badge-published' : 'badge-pending'}">${l.yt_status || '-'}</span>${ytLink}</td>
               <td>${l.status === 'COMPLETED' ? '<span class="badge badge-approved">COMPLETED</span>' : '<span class="badge badge-dryrun">' + (l.status || '-') + '</span>'}</td>
             `;
             tbody.appendChild(tr);
@@ -1771,6 +1724,15 @@
         btn.textContent = '⚡ Run 1 Video Now';
       }
     }
+
+    // Auto-refresh Autopilot logs every 15s when Autopilot tab is open
+    setInterval(() => {
+      const apTab = document.getElementById('tab-autopilot');
+      if (apTab && apTab.classList.contains('active')) {
+        loadAutopilot();
+        refreshQuotaBadge();
+      }
+    }, 15000);
 
     loadOverview();
   </script>

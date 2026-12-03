@@ -150,6 +150,13 @@ def save_autopilot_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def get_autopilot_logs(limit: int = 15) -> List[Dict[str, Any]]:
+    try:
+        from dashboard.supabase_state import load_state_json
+        sb_logs = load_state_json("_state/autopilot_logs.json")
+        if isinstance(sb_logs, dict) and isinstance(sb_logs.get("logs"), list):
+            return sb_logs["logs"][:limit]
+    except Exception:
+        pass
     with _get_conn() as conn:
         c = conn.cursor()
         c.execute("SELECT * FROM autopilot_logs ORDER BY log_id DESC LIMIT ?", (limit,))
@@ -166,7 +173,10 @@ def _record_log(
     yt_status: str,
     status: str,
     error_message: str = "",
+    ig_permalink: str = "",
+    yt_permalink: str = "",
 ):
+    now_iso = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
     with _get_conn() as conn:
         c = conn.cursor()
         c.execute("""
@@ -174,6 +184,27 @@ def _record_log(
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (slot_id, topic, style, duration_sec, video_id, ig_status, yt_status, status, error_message))
         conn.commit()
+    try:
+        from dashboard.supabase_state import load_state_json, save_state_json
+        existing = load_state_json("_state/autopilot_logs.json")
+        logs_list = existing.get("logs", []) if isinstance(existing, dict) else []
+        logs_list.insert(0, {
+            "created_at": now_iso,
+            "slot_id": slot_id,
+            "topic": topic,
+            "style": style,
+            "duration_sec": duration_sec,
+            "video_id": video_id,
+            "ig_status": ig_status,
+            "ig_permalink": ig_permalink,
+            "yt_status": yt_status,
+            "yt_permalink": yt_permalink,
+            "status": status,
+            "error_message": error_message,
+        })
+        save_state_json("_state/autopilot_logs.json", {"logs": logs_list[:30]})
+    except Exception:
+        pass
 
 
 def _resolve_duration(duration_mode: str) -> int:
@@ -202,7 +233,9 @@ def run_autopilot_pipeline(slot: Optional[Dict[str, Any]] = None, cfg: Optional[
 
     is_dry_run = not bool(cfg.get("live_mode", False))
     ig_status = "SKIPPED"
+    ig_permalink = ""
     yt_status = "SKIPPED"
+    yt_permalink = ""
     video_id = ""
 
     try:
@@ -273,6 +306,7 @@ def run_autopilot_pipeline(slot: Optional[Dict[str, Any]] = None, cfg: Optional[
                 dry_run=is_dry_run,
             )
             ig_status = ig_res.status
+            ig_permalink = ig_res.permalink or ""
             if not is_dry_run and ig_status == "PUBLISHED" and storage_url and pub_cfg.supabase_url and pub_cfg.supabase_key:
                 try:
                     sb_cleanup = SupabaseStorageClient(
@@ -295,8 +329,9 @@ def run_autopilot_pipeline(slot: Optional[Dict[str, Any]] = None, cfg: Optional[
                 dry_run=is_dry_run,
             )
             yt_status = yt_res.status
+            yt_permalink = yt_res.permalink or ""
 
-        _record_log(slot_id, topic, chosen_style, chosen_duration, video_id, ig_status, yt_status, "COMPLETED")
+        _record_log(slot_id, topic, chosen_style, chosen_duration, video_id, ig_status, yt_status, "COMPLETED", "", ig_permalink, yt_permalink)
         return {
             "status": "COMPLETED",
             "video_id": video_id,
@@ -304,10 +339,12 @@ def run_autopilot_pipeline(slot: Optional[Dict[str, Any]] = None, cfg: Optional[
             "style": chosen_style,
             "duration_sec": chosen_duration,
             "ig_status": ig_status,
+            "ig_permalink": ig_permalink,
             "yt_status": yt_status,
+            "yt_permalink": yt_permalink,
         }
     except Exception as e:
-        _record_log(slot_id, topic, chosen_style, chosen_duration, video_id, ig_status, yt_status, "FAILED", str(e))
+        _record_log(slot_id, topic, chosen_style, chosen_duration, video_id, ig_status, yt_status, "FAILED", str(e), ig_permalink, yt_permalink)
         return {"status": "FAILED", "error": str(e), "topic": topic, "style": chosen_style}
 
 
