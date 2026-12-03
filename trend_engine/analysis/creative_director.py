@@ -358,13 +358,13 @@ class AICreativeDirector:
         return None
 
     def generate_topic_with_gemini(self, niche: str = "B2B Marketing & Agency Growth") -> Dict[str, Any]:
-        """Uses Gemini to brainstorm a high-converting Reel topic, hook, and hashtags."""
+        """Uses Gemini to brainstorm a high-converting story-driven Reel topic, hook, and hashtags."""
         prompt = (
-            f"You are an elite short-form B2B marketing strategist for AdSync. "
-            f"Generate ONE punchy, high-converting Instagram Reel topic in the '{niche}' niche "
-            f"suited for a 16-20 second 3-scene human story video. "
+            f"You are an elite short-form storytelling strategist for AdSync (a high-ticket B2B growth & paid-ads agency). "
+            f"Invent ONE magnetic, story-driven Instagram Reel / YouTube Short topic in '{niche}' designed to attract paying business owners and agency leads. "
+            f"Avoid boring generic titles. Frame it around a relatable costly mistake, surprising turnaround, or behind-the-scenes client win. "
             f"Return JSON with exact keys: "
-            f'{{"topic": "short punchy title (max 12 words)", "hook": "opening 1-sentence hook", "hashtags": ["Tag1", "Tag2", "Tag3", "Tag4", "Tag5"]}}'
+            f'{{"topic": "punchy story title (max 12 words)", "hook": "scroll-stopping 1-sentence opening hook (max 14 words)", "hashtags": ["Tag1", "Tag2", "Tag3", "Tag4", "Tag5"]}}'
         )
         res = self._call_gemini_json(prompt)
         if res and isinstance(res, dict) and res.get("topic"):
@@ -414,18 +414,18 @@ class AICreativeDirector:
         words_range = "9-12" if dur <= 17 else "10-13"
 
         gemini_prompt = (
-            f"Write a tight, natural, high-converting vertical short-form video script about: '{topic}'.\n"
-            f"Target audience: {decision.target_audience}.\n"
-            f"Visual style: {decision.video_style}.\n"
-            f"Tone: {decision.tone}.\n"
-            f"Target total length: ~{dur} seconds.\n"
-            f"Number of scenes: {num_scenes} (Scene 1: Hook & Pain, Middle: Insight/Breakthrough, Final: Payoff & CTA '{decision.call_to_action}').\n"
-            f"Each scene must be {words_range} words of natural spoken English (no emojis, no hashtags in spoken text).\n"
-            f"CRITICAL VISUAL DIRECTION:\n"
-            f"1. Invent ONE fresh, memorable main character suited to this specific topic (vary gender, age, wardrobe, and vibe — do NOT default to a guy in glasses at a laptop).\n"
-            f"2. For EACH of the {num_scenes} scenes, write a 'visual_prompt' featuring that exact character in a COMPLETELY DIFFERENT location, lighting, camera angle, and action (e.g. Scene 1: busy street or coffee shop, Scene 2: studio/warehouse/office whiteboard, Scene 3: outdoor walk or car, Scene 4: client meeting/rooftop/celebration — NEVER repeat the same desk/laptop background across scenes).\n"
-            f"Return JSON with exact structure:\n"
-            f'{{"character": "1-sentence consistent character description", "lines": [{{"text": "spoken narration sentence", "caps": "SHORT *BADGE | KEY *PHRASE", "visual_prompt": "vivid 25-word visual scene description with character, unique setting, action, and camera angle"}}]}}'
+            f"You are a viral short-form storytelling copywriter (Alex Hormozi / Zack D. Films pacing) writing for AdSync to attract high-ticket B2B leads.\n"
+            f"Topic: '{topic}'. Audience: {decision.target_audience}. Visual style: {decision.video_style}. Target length: ~{dur}s ({num_scenes} scenes).\n"
+            f"STORYTELLING & HOOK RULES:\n"
+            f"- Scene 1 (THE HOOK): Must stop the scroll in 2 seconds with a specific, relatable story beat, shocking contrast, or costly mistake (e.g. 'Last month a founder showed me 80,000 views and zero sales.' — NEVER start with 'Ever wonder why' or generic fluff).\n"
+            f"- Middle scenes: Tell a tight micro-story with curiosity & tension (what went wrong -> the exact 1-step shift that fixed it -> the real business payoff).\n"
+            f"- Final scene: Satisfying resolution + natural lead-magnet CTA ('{decision.call_to_action}').\n"
+            f"- Spoken voiceover: {words_range} words per scene, punchy everyday spoken English, zero robotic buzzwords, zero emojis/hashtags.\n"
+            f"VISUAL DIRECTION:\n"
+            f"1. Invent ONE fresh, memorable main character suited to this story (vary gender, age, wardrobe — never default to a guy in glasses at a laptop).\n"
+            f"2. Give EACH of the {num_scenes} scenes a 'visual_prompt' with that character in a COMPLETELY DIFFERENT location, lighting, and camera angle matching the story beat.\n"
+            f"Return JSON:\n"
+            f'{{"character": "1-sentence character description", "lines": [{{"text": "spoken line", "caps": "SHORT *BADGE | KEY *PHRASE", "visual_prompt": "vivid 25-word scene description"}}]}}'
         )
         ai_res = self._call_gemini_json(gemini_prompt)
         if ai_res and isinstance(ai_res.get("lines"), list) and len(ai_res["lines"]) >= 2:
