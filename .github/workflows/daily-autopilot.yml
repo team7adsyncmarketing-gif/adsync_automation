@@ -61,10 +61,10 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-          AUTOPILOT_STYLE: ${{ github.event.inputs.style || 'random' }}
-          AUTOPILOT_DURATION_MODE: ${{ github.event.inputs.duration_mode || 'random' }}
-          AUTOPILOT_LIVE_MODE: ${{ github.event.inputs.live_mode || secrets.AUTOPILOT_LIVE_MODE || 'false' }}
-          AUTOPILOT_INSTAGRAM: ${{ github.event.inputs.auto_instagram || secrets.AUTOPILOT_INSTAGRAM || 'true' }}
-          AUTOPILOT_YOUTUBE: ${{ github.event.inputs.auto_youtube || secrets.AUTOPILOT_YOUTUBE || 'false' }}
+          AUTOPILOT_STYLE: ${{ github.event.inputs.style || '' }}
+          AUTOPILOT_DURATION_MODE: ${{ github.event.inputs.duration_mode || '' }}
+          AUTOPILOT_LIVE_MODE: ${{ github.event.inputs.live_mode || '' }}
+          AUTOPILOT_INSTAGRAM: ${{ github.event.inputs.auto_instagram || '' }}
+          AUTOPILOT_YOUTUBE: ${{ github.event.inputs.auto_youtube || '' }}
         run: |
           python scripts/run_github_autopilot.py

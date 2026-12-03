@@ -47,26 +47,38 @@ init_credentials_schema()
 
 
 def load_saved_credentials_into_env() -> Dict[str, str]:
-    """Loads saved dashboard credentials from SQLite and applies them to os.environ."""
-    with _get_conn() as conn:
-        c = conn.cursor()
-        c.execute("SELECT creds_json FROM platform_credentials WHERE id = 1")
-        row = c.fetchone()
-    if not row:
-        return {}
+    """Loads saved dashboard credentials from Supabase (if configured) or SQLite and applies them to os.environ."""
+    PublisherConfig.from_env()
+    saved: Dict[str, str] = {}
+
     try:
-        saved = json.loads(row["creds_json"])
-        for k in CREDENTIAL_KEYS:
-            val = str(saved.get(k, "")).strip()
-            if val:
-                os.environ[k] = val
-        return saved
+        from dashboard.supabase_state import load_state_json
+        sb_data = load_state_json("_state/credentials.json")
+        if isinstance(sb_data, dict):
+            saved.update({k: str(v) for k, v in sb_data.items() if v})
     except Exception:
-        return {}
+        pass
+
+    if not saved:
+        with _get_conn() as conn:
+            c = conn.cursor()
+            c.execute("SELECT creds_json FROM platform_credentials WHERE id = 1")
+            row = c.fetchone()
+        if row:
+            try:
+                saved = json.loads(row["creds_json"])
+            except Exception:
+                saved = {}
+
+    for k in CREDENTIAL_KEYS:
+        val = str(saved.get(k, "")).strip()
+        if val:
+            os.environ[k] = val
+    return saved
 
 
 def save_platform_credentials(updates: Dict[str, Optional[str]]) -> Dict[str, str]:
-    """Saves non-empty credential updates to SQLite and updates os.environ immediately."""
+    """Saves non-empty credential updates to SQLite, Supabase, and updates os.environ immediately."""
     current = load_saved_credentials_into_env()
     for k in CREDENTIAL_KEYS:
         if k in updates and updates[k] is not None:
@@ -84,6 +96,11 @@ def save_platform_credentials(updates: Dict[str, Optional[str]]) -> Dict[str, st
                 updated_at = CURRENT_TIMESTAMP
         """, (json.dumps(current),))
         conn.commit()
+    try:
+        from dashboard.supabase_state import save_state_json
+        save_state_json("_state/credentials.json", current)
+    except Exception:
+        pass
     return current
 
 

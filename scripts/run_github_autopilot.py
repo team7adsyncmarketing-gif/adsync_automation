@@ -1,4 +1,9 @@
-"""Standalone GitHub Actions Runner for AdSync Daily Autopilot (7 GB RAM, FFmpeg pre-installed)."""
+"""Standalone GitHub Actions Runner for AdSync Daily Autopilot (7 GB RAM, FFmpeg pre-installed).
+
+Reads the latest company Instagram/YouTube credentials and Autopilot settings
+directly from Supabase (configured via the Dashboard UI), so you never need to
+edit GitHub Secrets when switching accounts.
+"""
 import os
 import sys
 import json
@@ -7,22 +12,40 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-# Force lightweight edge-tts + word timings on GitHub Actions so no 340MB Kokoro download is needed
+# Force lightweight edge-tts + word timings on GitHub Actions
 os.environ.setdefault("USE_CLOUD_TTS", "1")
 
-from dashboard.autopilot import run_autopilot_pipeline
+from dashboard.credentials import load_saved_credentials_into_env
+from dashboard.autopilot import load_autopilot_config, run_autopilot_pipeline
 
 
 def main():
-    style = os.environ.get("AUTOPILOT_STYLE", "random").strip() or "random"
-    duration_mode = os.environ.get("AUTOPILOT_DURATION_MODE", "random").strip() or "random"
-    live_mode = os.environ.get("AUTOPILOT_LIVE_MODE", "0").strip().lower() in ("1", "true", "yes")
-    auto_ig = os.environ.get("AUTOPILOT_INSTAGRAM", "1").strip().lower() in ("1", "true", "yes")
-    auto_yt = os.environ.get("AUTOPILOT_YOUTUBE", "0").strip().lower() in ("1", "true", "yes")
+    # 1. Pull latest company accounts & Autopilot config saved from Dashboard UI
+    load_saved_credentials_into_env()
+    dash_cfg = load_autopilot_config()
 
-    # Safety: if live_mode requested for Instagram, require token & account ID
+    event_name = os.environ.get("GITHUB_EVENT_NAME", "workflow_dispatch")
+    if event_name == "schedule" and not dash_cfg.get("enabled", False):
+        print("[GitHub Autopilot] Autopilot is PAUSED in Dashboard UI. Skipping scheduled run.")
+        return
+
+    style = os.environ.get("AUTOPILOT_STYLE", "").strip()
+    if not style:
+        slots = dash_cfg.get("slots", [])
+        style = (slots[0].get("style") if slots else None) or "random"
+
+    duration_mode = os.environ.get("AUTOPILOT_DURATION_MODE", "").strip() or dash_cfg.get("duration_mode", "random")
+    live_env = os.environ.get("AUTOPILOT_LIVE_MODE", "").strip().lower()
+    live_mode = (live_env in ("1", "true", "yes")) if live_env else bool(dash_cfg.get("live_mode", False))
+
+    ig_env = os.environ.get("AUTOPILOT_INSTAGRAM", "").strip().lower()
+    auto_ig = (ig_env in ("1", "true", "yes")) if ig_env else bool(dash_cfg.get("auto_instagram", True))
+
+    yt_env = os.environ.get("AUTOPILOT_YOUTUBE", "").strip().lower()
+    auto_yt = (yt_env in ("1", "true", "yes")) if yt_env else bool(dash_cfg.get("auto_youtube", False))
+
     if live_mode and auto_ig and not (os.environ.get("INSTAGRAM_ACCESS_TOKEN") and os.environ.get("INSTAGRAM_ACCOUNT_ID")):
-        print("[GitHub Autopilot] Warning: INSTAGRAM_ACCESS_TOKEN or INSTAGRAM_ACCOUNT_ID missing; switching IG to dry-run.")
+        print("[GitHub Autopilot] Warning: Instagram token/ID missing; switching IG to dry-run.")
         live_mode = False
 
     cfg = {

@@ -76,6 +76,16 @@ init_autopilot_schema()
 
 
 def load_autopilot_config() -> Dict[str, Any]:
+    try:
+        from dashboard.supabase_state import load_state_json
+        sb_cfg = load_state_json("_state/autopilot.json")
+        if isinstance(sb_cfg, dict):
+            merged = json.loads(json.dumps(DEFAULT_CONFIG))
+            merged.update(sb_cfg)
+            return merged
+    except Exception:
+        pass
+
     with _get_conn() as conn:
         c = conn.cursor()
         c.execute("SELECT config_json FROM autopilot_config WHERE id = 1")
@@ -103,6 +113,11 @@ def save_autopilot_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
                 updated_at = CURRENT_TIMESTAMP
         """, (json.dumps(cfg),))
         conn.commit()
+    try:
+        from dashboard.supabase_state import save_state_json
+        save_state_json("_state/autopilot.json", cfg)
+    except Exception:
+        pass
     return cfg
 
 
