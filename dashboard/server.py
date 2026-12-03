@@ -399,6 +399,14 @@ def trigger_autopilot_now(slot_id: Optional[int] = None):
     return run_autopilot_pipeline(slot=slot, cfg=cfg)
 
 
+@app.post("/api/autopilot/tick")
+def trigger_autopilot_tick():
+    """Wakes up and checks if any scheduled daily slot is due now."""
+    from dashboard.autopilot import check_and_run_due_slots
+    res = check_and_run_due_slots()
+    return {"status": "triggered" if res else "idle", "result": res}
+
+
 # =====================================================================
 # Stage 9: Intelligence Endpoints (Trends, Competitors, Insights, Ideas)
 # =====================================================================
@@ -908,12 +916,29 @@ def publish_instagram_api(req: PublishInstagramRequest, _auth: bool = Depends(ve
     hashtags = req.hashtags or (json.loads(vid["hashtags_json"]) if vid["hashtags_json"] else [])
     is_dry_run = req.dry_run if req.dry_run is not None else cfg.dry_run
 
+    temp_sb_path = None
+    video_url = vid["storage_url"]
+    if not is_dry_run and not video_url and cfg.supabase_url and cfg.supabase_key:
+        try:
+            sb = SupabaseStorageClient(cfg.supabase_url, cfg.supabase_key, cfg.supabase_bucket)
+            temp_sb_path = f"reels/{vid['video_name']}"
+            video_url = sb.upload_file(local_path=vid["file_path"], destination_path=temp_sb_path, content_type="video/mp4")
+        except Exception as sb_err:
+            print(f"[Publish] Supabase temp upload notice: {sb_err}")
+
     result = manager.publish_reel(
         video_path=vid["file_path"],
         caption_text=caption,
         hashtags=hashtags,
+        video_url=video_url,
         dry_run=is_dry_run
     )
+
+    if not is_dry_run and result.status == "PUBLISHED" and temp_sb_path and cfg.supabase_url and cfg.supabase_key:
+        try:
+            SupabaseStorageClient(cfg.supabase_url, cfg.supabase_key, cfg.supabase_bucket).delete_file(temp_sb_path)
+        except Exception:
+            pass
 
     return {
         "publication_id": result.publication_id,

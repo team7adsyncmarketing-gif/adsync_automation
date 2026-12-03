@@ -12,3 +12,4 @@ scipy>=1.11.0
 soundfile>=0.12.1
 kokoro-onnx>=0.3.1
 pillow>=10.0.0
+edge-tts>=6.1.0

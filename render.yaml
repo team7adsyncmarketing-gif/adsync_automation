@@ -25,23 +25,16 @@ services:
   # 1. Web Service: AdSync Control Center Dashboard & FastAPI Backend
   - type: web
     name: adsync-control-center
-    env: python
+    env: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     region: singapore
     plan: free
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn dashboard.server:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /healthz
     envVars:
       - fromGroup: adsync-shared-env
-      - key: PYTHON_VERSION
-        value: 3.11.9
-      - key: WORKER_MODE
-        value: cloud
-      - key: RENDER_WORKER_URL
-        fromService:
-          type: web
-          name: adsync-render-worker
-          property: host
+      - key: USE_CLOUD_TTS
+        value: "1"
 
   # 2. Web Service: AdSync Cloud Video Rendering Worker
   - type: web

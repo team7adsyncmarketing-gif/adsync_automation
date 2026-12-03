@@ -681,27 +681,40 @@ def generate_short(
     # 4. Generate dynamic src/shots.js for the chosen style and lines
     build_shots_for_project(proj_dir, chosen_style, chosen_lines, brief)
 
-    # 5. Generate Audio & Timestamps
-    py_cmd = SKILL_DIR / "scripts" / "py.cmd"
-    if py_cmd.is_file() and os.name == "nt":
-        exec_prefix = ["cmd.exe", "/c", str(py_cmd)]
-    elif VENV_PYTHON.is_file():
-        exec_prefix = [str(VENV_PYTHON)]
-    else:
-        exec_prefix = [sys.executable]
+    # 5. Generate Audio & Timestamps (Kokoro/Whisper local, or edge-tts cloud fallback)
+    use_cloud_tts = os.environ.get("USE_CLOUD_TTS", "").strip().lower() in ("1", "true", "yes")
+    narration_wav = proj_dir / "data" / "narration.wav"
+    words_json = proj_dir / "data" / "words.json"
 
-    voice_script = SKILL_DIR / "scripts" / "voice.py"
-    words_script = SKILL_DIR / "scripts" / "words.py"
+    if not use_cloud_tts:
+        py_cmd = SKILL_DIR / "scripts" / "py.cmd"
+        if py_cmd.is_file() and os.name == "nt":
+            exec_prefix = ["cmd.exe", "/c", str(py_cmd)]
+        elif VENV_PYTHON.is_file():
+            exec_prefix = [str(VENV_PYTHON)]
+        else:
+            exec_prefix = [sys.executable]
 
-    try:
-        subprocess.run(exec_prefix + [str(voice_script), str(proj_dir)], capture_output=True, text=True, timeout=45)
-    except Exception as v_err:
-        print(f"[Generator] Voice generation notice: {v_err}")
+        voice_script = SKILL_DIR / "scripts" / "voice.py"
+        words_script = SKILL_DIR / "scripts" / "words.py"
 
-    try:
-        subprocess.run(exec_prefix + [str(words_script), str(proj_dir)], capture_output=True, text=True, timeout=45)
-    except Exception as w_err:
-        print(f"[Generator] Word timing notice: {w_err}")
+        try:
+            subprocess.run(exec_prefix + [str(voice_script), str(proj_dir)], capture_output=True, text=True, timeout=45)
+        except Exception as v_err:
+            print(f"[Generator] Voice generation notice: {v_err}")
+
+        try:
+            subprocess.run(exec_prefix + [str(words_script), str(proj_dir)], capture_output=True, text=True, timeout=45)
+        except Exception as w_err:
+            print(f"[Generator] Word timing notice: {w_err}")
+
+    if use_cloud_tts or not narration_wav.is_file() or not words_json.is_file():
+        print("[Generator] Using lightweight edge-tts cloud voice + word timings...")
+        try:
+            from dashboard.cloud_tts import generate_cloud_narration
+            generate_cloud_narration(proj_dir, script_data)
+        except Exception as c_err:
+            print(f"[Generator] Cloud TTS notice: {c_err}")
 
     # 6. Mix soundtrack
     mix_script = proj_dir / "tools" / "mix.py"

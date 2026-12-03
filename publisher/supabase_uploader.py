@@ -116,3 +116,21 @@ class SupabaseStorageClient:
         except Exception:
             return False
 
+    def delete_file(self, destination_path: str, timeout: int = 15) -> bool:
+        """Delete a temporary object from Supabase Storage to keep bucket usage near zero."""
+        if not self.supabase_url or not self.supabase_key:
+            return False
+        clean_dest = destination_path.lstrip("/")
+        endpoint_url = f"{self.supabase_url}/storage/v1/object/{self.bucket}/{clean_dest}"
+        headers = {
+            "Authorization": f"Bearer {self.supabase_key}",
+            "apikey": self.supabase_key,
+        }
+        req = urllib.request.Request(endpoint_url, headers=headers, method="DELETE")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.status in (200, 204)
+        except Exception as e:
+            print(f"[Supabase] Cleanup notice for {clean_dest}: {self._mask_key(str(e))}")
+            return False
+

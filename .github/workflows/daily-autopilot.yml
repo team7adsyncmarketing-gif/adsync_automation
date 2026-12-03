@@ -1,0 +1,70 @@
+name: AdSync Daily Autopilot
+
+on:
+  schedule:
+    # 09:00 AM IST (03:30 UTC) & 06:00 PM IST (12:30 UTC)
+    - cron: '30 3 * * *'
+    - cron: '30 12 * * *'
+  workflow_dispatch:
+    inputs:
+      style:
+        description: 'Visual Style (random, wan2-human-story, wan2-3d-story, wan2-2d-story, wan2-cinematic)'
+        required: false
+        default: 'random'
+      duration_mode:
+        description: 'Duration Mode (random, fixed_16, fixed_18, fixed_20)'
+        required: false
+        default: 'random'
+      live_mode:
+        description: 'Live Upload? (true = real publish, false = safe dry-run)'
+        required: false
+        default: 'false'
+      auto_instagram:
+        description: 'Auto-upload to Instagram? (true/false)'
+        required: false
+        default: 'true'
+      auto_youtube:
+        description: 'Auto-upload to YouTube? (true/false)'
+        required: false
+        default: 'false'
+
+jobs:
+  autopilot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install FFmpeg and Fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Install Python dependencies
+        run: |
+          pip install --no-cache-dir -r requirements.txt
+
+      - name: Run AdSync Autopilot Pipeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          SUPABASE_BUCKET: ${{ secrets.SUPABASE_BUCKET || 'adsync-reels' }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          INSTAGRAM_ACCOUNT_ID: ${{ secrets.INSTAGRAM_ACCOUNT_ID }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          AUTOPILOT_STYLE: ${{ github.event.inputs.style || 'random' }}
+          AUTOPILOT_DURATION_MODE: ${{ github.event.inputs.duration_mode || 'random' }}
+          AUTOPILOT_LIVE_MODE: ${{ github.event.inputs.live_mode || secrets.AUTOPILOT_LIVE_MODE || 'false' }}
+          AUTOPILOT_INSTAGRAM: ${{ github.event.inputs.auto_instagram || secrets.AUTOPILOT_INSTAGRAM || 'true' }}
+          AUTOPILOT_YOUTUBE: ${{ github.event.inputs.auto_youtube || secrets.AUTOPILOT_YOUTUBE || 'false' }}
+        run: |
+          python scripts/run_github_autopilot.py

@@ -225,6 +225,16 @@ def run_autopilot_pipeline(slot: Optional[Dict[str, Any]] = None, cfg: Optional[
                 dry_run=is_dry_run,
             )
             ig_status = ig_res.status
+            if not is_dry_run and ig_status == "PUBLISHED" and storage_url and pub_cfg.supabase_url and pub_cfg.supabase_key:
+                try:
+                    sb_cleanup = SupabaseStorageClient(
+                        supabase_url=pub_cfg.supabase_url,
+                        supabase_key=pub_cfg.supabase_key,
+                        bucket_name=pub_cfg.supabase_bucket,
+                    )
+                    sb_cleanup.delete_file(f"reels/{res['video_name']}")
+                except Exception as cl_err:
+                    print(f"[Autopilot] Supabase cleanup notice: {cl_err}")
 
         if cfg.get("auto_youtube"):
             yt_pub = YouTubePublisher(dry_run=is_dry_run)
