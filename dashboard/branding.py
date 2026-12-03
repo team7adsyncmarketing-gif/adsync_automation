@@ -121,6 +121,16 @@ class BrandIdentityManager:
             else:  # bottom-right
                 pos = (W - lw - mx, H - lh - my - 120)
 
+            # Subtle dark glass backing behind logo so it stays crisp on bright scenes
+            pad_x, pad_y = 18, 12
+            draw.rounded_rectangle(
+                [(pos[0] - pad_x, pos[1] - pad_y), (pos[0] + lw + pad_x, pos[1] + lh + pad_y)],
+                radius=18,
+                fill=(10, 15, 28, int(175 * opacity)),
+                outline=(56, 189, 248, int(110 * opacity)),
+                width=2
+            )
+
             # Paste logo with alpha channel
             canvas.alpha_composite(logo_img, dest=pos)
         else:

@@ -54,6 +54,7 @@ def main():
         "auto_youtube": auto_yt,
         "live_mode": live_mode,
         "duration_mode": duration_mode,
+        "voice_mode": dash_cfg.get("voice_mode", "random"),
     }
     slot = {"id": 99, "style": style, "enabled": True}
 

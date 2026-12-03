@@ -340,6 +340,7 @@ class AutopilotConfigRequest(BaseModel):
     auto_youtube: bool = False
     live_mode: bool = False
     duration_mode: str = "random"
+    voice_mode: str = "random"
     timezone_offset_minutes: int = 330
     slots: List[Dict[str, Any]] = []
 
@@ -383,6 +384,7 @@ def update_autopilot_config(req: AutopilotConfigRequest):
         "auto_youtube": req.auto_youtube,
         "live_mode": req.live_mode,
         "duration_mode": req.duration_mode,
+        "voice_mode": req.voice_mode,
         "timezone_offset_minutes": req.timezone_offset_minutes,
         "slots": req.slots if req.slots else current.get("slots", []),
     }

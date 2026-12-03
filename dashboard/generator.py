@@ -620,6 +620,10 @@ def generate_short(
     )
     proj_dir = SHORTS_OUT_DIR / slug
 
+    if voice == "random" or not voice:
+        import random
+        voice = random.choice(["am_puck", "am_michael", "am_adam", "af_bella", "af_heart", "bf_emma"])
+
     # 1. Use AICreativeDirector to plan script and creative brief
     director = AICreativeDirector(output_dir=SHORTS_OUT_DIR)
     brief = director.create_brief_from_user_prompt(

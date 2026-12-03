@@ -619,26 +619,24 @@
 
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label">Animation Style</label>
+              <label class="form-label">Animation Style (Wan 2.2 AI Video)</label>
               <select id="gen-style" class="form-select">
                 <option value="wan2-human-story" selected>Wan 2.2 — Human Story Arc (Photorealistic 35mm)</option>
                 <option value="wan2-3d-story">Wan 2.2 — 3D Animated Story (Pixar / Blender 3D)</option>
                 <option value="wan2-2d-story">Wan 2.2 — 2D Illustrated Story (Clean 2D Cel-Shaded)</option>
                 <option value="wan2-cinematic">Wan 2.2 — Tech &amp; Systems 3D (Holographic Data Labs)</option>
-                <option value="stick-story">Stick Story (2D Survival / Step-by-Step)</option>
-                <option value="inside-out">Inside Out (Flat 2D X-Ray &amp; Kinetic Explainer)</option>
-                <option value="tall-tale">Tall Tale 3D (Cartoon Characters in 3D Sets)</option>
-                <option value="deep-dive">Deep Dive 3D (Zack D. Films Style Anatomical Explainer)</option>
-                <option value="paper-atlas">Paper Atlas (Parchment Map &amp; Route Stories)</option>
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label">Voiceover Artist (Kokoro Local)</label>
+              <label class="form-label">Voiceover Artist</label>
               <select id="gen-voice" class="form-select">
-                <option value="am_puck" selected>am_puck (Fast, Punchy, Conversational)</option>
-                <option value="am_michael">am_michael (Storyteller, Natural)</option>
-                <option value="am_adam">am_adam (Authoritative, Direct)</option>
-                <option value="af_bella">af_bella (Warm, Engaging Female)</option>
+                <option value="random" selected>🎲 Random Voice (Male &amp; Female)</option>
+                <option value="am_puck">am_puck (Male — Fast, Punchy)</option>
+                <option value="am_michael">am_michael (Male — Storyteller)</option>
+                <option value="am_adam">am_adam (Male — Authoritative)</option>
+                <option value="af_bella">af_bella (Female — Warm, Engaging)</option>
+                <option value="af_heart">af_heart (Female — Expressive)</option>
+                <option value="bf_emma">bf_emma (British Female — Crisp)</option>
               </select>
             </div>
             <div class="form-group">
@@ -810,6 +808,18 @@
               <option value="fixed_16">Fixed 16s Sweet Spot (4 Clips)</option>
               <option value="fixed_18">Fixed 18s Extended (5 Clips)</option>
               <option value="fixed_20">Fixed 20s Deep Arc (5 Clips)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Voiceover Selection</label>
+            <select id="ap-voice-mode" class="form-select">
+              <option value="random" selected>🎲 Random Voice (Male &amp; Female)</option>
+              <option value="am_puck">am_puck (Male — Fast, Punchy)</option>
+              <option value="am_michael">am_michael (Male — Storyteller)</option>
+              <option value="am_adam">am_adam (Male — Authoritative)</option>
+              <option value="af_bella">af_bella (Female — Warm, Engaging)</option>
+              <option value="af_heart">af_heart (Female — Expressive)</option>
+              <option value="bf_emma">bf_emma (British Female — Crisp)</option>
             </select>
           </div>
         </div>
@@ -1511,6 +1521,7 @@
         document.getElementById('ap-yt-enabled').checked = !!c.auto_youtube;
         document.getElementById('ap-live-mode').checked = !!c.live_mode;
         document.getElementById('ap-duration-mode').value = c.duration_mode || 'random';
+        document.getElementById('ap-voice-mode').value = c.voice_mode || 'random';
 
         const slots = c.slots || [];
         if (slots[0]) {
@@ -1688,6 +1699,7 @@
         auto_youtube: document.getElementById('ap-yt-enabled').checked,
         live_mode: document.getElementById('ap-live-mode').checked,
         duration_mode: document.getElementById('ap-duration-mode').value,
+        voice_mode: document.getElementById('ap-voice-mode').value,
         timezone_offset_minutes: 330,
         slots: [
           {

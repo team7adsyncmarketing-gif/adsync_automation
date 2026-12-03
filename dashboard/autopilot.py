@@ -23,12 +23,22 @@ WAN_STYLES = [
     "wan2-cinematic",
 ]
 
+VOICE_POOL = [
+    "am_puck",
+    "am_michael",
+    "am_adam",
+    "af_bella",
+    "af_heart",
+    "bf_emma",
+]
+
 DEFAULT_CONFIG: Dict[str, Any] = {
     "enabled": False,
     "auto_instagram": False,
     "auto_youtube": False,
     "live_mode": False,
     "duration_mode": "random",
+    "voice_mode": "random",
     "timezone_offset_minutes": 330,
     "slots": [
         {"id": 1, "enabled": True, "time": "09:00", "style": "random", "last_run_date": ""},
@@ -183,6 +193,8 @@ def run_autopilot_pipeline(slot: Optional[Dict[str, Any]] = None, cfg: Optional[
     requested_style = (slot or {}).get("style", "random")
     chosen_style = random.choice(WAN_STYLES) if requested_style == "random" or requested_style not in WAN_STYLES else requested_style
     chosen_duration = _resolve_duration(cfg.get("duration_mode", "random"))
+    requested_voice = cfg.get("voice_mode", "random")
+    chosen_voice = random.choice(VOICE_POOL) if requested_voice == "random" or requested_voice not in VOICE_POOL else requested_voice
 
     director = AICreativeDirector()
     topic_data = director.generate_topic_with_gemini()
@@ -197,7 +209,7 @@ def run_autopilot_pipeline(slot: Optional[Dict[str, Any]] = None, cfg: Optional[
         res = generate_short(
             topic=topic,
             style=chosen_style,
-            voice="am_puck",
+            voice=chosen_voice,
             speed=1.0,
             music="bed",
             duration=chosen_duration,

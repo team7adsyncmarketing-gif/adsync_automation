@@ -14,6 +14,8 @@ VOICE_MAP = {
     "am_michael": "en-US-BrianMultilingualNeural",
     "am_adam": "en-US-GuyNeural",
     "af_bella": "en-US-AvaMultilingualNeural",
+    "af_heart": "en-US-EmmaMultilingualNeural",
+    "bf_emma": "en-GB-SoniaNeural",
 }
 
 
