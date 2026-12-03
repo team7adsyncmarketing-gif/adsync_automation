@@ -31,7 +31,7 @@ except ImportError:
 
 DEFAULT_SPACE_HOST = "https://upsampler-wan-2-2-14b-text-to-video.hf.space"
 QUOTA_FILE = PROJECT_ROOT / "output" / "wan_quota.json"
-MAX_DAILY_GENERATIONS = 20  # Daily safety ceiling (failed retries do not count)
+MAX_DAILY_GENERATIONS = 999  # Unlimited local ceiling; HF tokens rotate automatically
 
 
 class WanProviderError(Exception):
@@ -152,15 +152,9 @@ class WanVideoProvider:
         return data
 
     def _check_and_increment_quota(self) -> int:
-        """Track and enforce daily generation count per calendar day (synced via Supabase)."""
+        """Records daily generation count for stats (never blocks)."""
         QUOTA_FILE.parent.mkdir(parents=True, exist_ok=True)
         data = self._load_quota_data()
-
-        if data["count"] >= self.max_daily_limit:
-            raise WanQuotaExceededError(
-                f"Wan 2.2 daily free quota reached ({data['count']}/{self.max_daily_limit} generations for {data['date']})."
-            )
-
         data["count"] += 1
         try:
             with open(QUOTA_FILE, "w", encoding="utf-8") as f:
@@ -345,11 +339,8 @@ class WanVideoProvider:
         total_attempts = max(max_retries + 1, len(self.hf_tokens))
         for attempt in range(total_attempts):
             try:
-                rem = self.get_remaining_quota()
-                if rem <= 0:
-                    raise WanQuotaExceededError(f"Wan 2.2 daily quota reached ({self.max_daily_limit}/{self.max_daily_limit}).")
                 active_tok = self._current_token()
-                print(f"[WanProvider] Remaining quota: {rem}/{self.max_daily_limit} (Token {self._token_idx + 1}/{max(1, len(self.hf_tokens))}). Enqueueing to {self.space_host}...")
+                print(f"[WanProvider] Token {self._token_idx + 1}/{max(1, len(self.hf_tokens))}. Enqueueing to {self.space_host}...")
 
                 t_start = time.time()
                 req_body = json.dumps(payload).encode("utf-8")

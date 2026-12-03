@@ -435,20 +435,8 @@ def render_wan_marketing_video(
         except Exception as e_ass:
             print(f"[WanRenderer] Notice: Kinetic subtitles skipped due to: {e_ass}")
 
-    # 3. Plan and generate scene clips from Wan 2.2
-    # Dynamic quota allocation: allocate 1:1 unique clips per scene whenever quota permits
-    quota_left = provider.get_remaining_quota()
-    max_acts = min(total_scenes, max(1, quota_left))
-    act_map = {}
-    if max_acts >= total_scenes:
-        for idx in range(total_scenes):
-            act_map[idx] = idx
-    elif max_acts == 2:
-        for idx in range(total_scenes):
-            act_map[idx] = 0 if idx == 0 else 1
-    else:
-        for idx in range(total_scenes):
-            act_map[idx] = 0
+    # 3. Plan and generate 1:1 unique scene clips from Wan 2.2
+    act_map = {idx: idx for idx in range(total_scenes)}
 
     distinct_acts = sorted(list(set(act_map.values())))
     act_clip_files = {}
