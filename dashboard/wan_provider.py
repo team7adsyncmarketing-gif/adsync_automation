@@ -103,24 +103,34 @@ class WanVideoProvider:
         self.max_daily_limit = max_daily_limit
         self.hf_token = hf_token or os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN")
 
-    def _check_and_increment_quota(self) -> int:
-        """Track and enforce daily generation count per calendar day."""
-        QUOTA_FILE.parent.mkdir(parents=True, exist_ok=True)
+    def _load_quota_data(self) -> Dict[str, Any]:
         today = time.strftime("%Y-%m-%d")
         data = {"date": today, "count": 0}
-
+        try:
+            from dashboard.supabase_state import load_state_json
+            sb_data = load_state_json("_state/wan_quota.json")
+            if isinstance(sb_data, dict) and sb_data.get("date") == today:
+                data["count"] = max(data["count"], int(sb_data.get("count", 0)))
+        except Exception:
+            pass
         if QUOTA_FILE.is_file():
             try:
                 with open(QUOTA_FILE, "r", encoding="utf-8") as f:
                     saved = json.load(f)
                     if saved.get("date") == today:
-                        data = saved
+                        data["count"] = max(data["count"], int(saved.get("count", 0)))
             except Exception:
                 pass
+        return data
+
+    def _check_and_increment_quota(self) -> int:
+        """Track and enforce daily generation count per calendar day (synced via Supabase)."""
+        QUOTA_FILE.parent.mkdir(parents=True, exist_ok=True)
+        data = self._load_quota_data()
 
         if data["count"] >= self.max_daily_limit:
             raise WanQuotaExceededError(
-                f"Wan 2.2 daily free quota reached ({data['count']}/{self.max_daily_limit} generations for {today})."
+                f"Wan 2.2 daily free quota reached ({data['count']}/{self.max_daily_limit} generations for {data['date']})."
             )
 
         data["count"] += 1
@@ -129,22 +139,19 @@ class WanVideoProvider:
                 json.dump(data, f, indent=2)
         except Exception as e:
             print(f"[WanProvider] Quota save warning: {e}")
+        try:
+            from dashboard.supabase_state import save_state_json
+            save_state_json("_state/wan_quota.json", data)
+        except Exception:
+            pass
 
         return data["count"]
 
     def get_remaining_quota(self) -> int:
         """Returns the number of generations remaining today under the free limit."""
         QUOTA_FILE.parent.mkdir(parents=True, exist_ok=True)
-        today = time.strftime("%Y-%m-%d")
-        if QUOTA_FILE.is_file():
-            try:
-                with open(QUOTA_FILE, "r", encoding="utf-8") as f:
-                    saved = json.load(f)
-                    if saved.get("date") == today:
-                        return max(0, self.max_daily_limit - saved.get("count", 0))
-            except Exception:
-                pass
-        return self.max_daily_limit
+        data = self._load_quota_data()
+        return max(0, self.max_daily_limit - data.get("count", 0))
 
     def classify_scene_role(self, scene_idx: int, total_scenes: int, scene_text: str) -> str:
         """Determines the narrative function of a scene within the 6-step marketing arc."""
