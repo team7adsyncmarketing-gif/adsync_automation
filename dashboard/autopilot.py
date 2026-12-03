@@ -48,6 +48,24 @@ def init_autopilot_schema():
     with _get_conn() as conn:
         c = conn.cursor()
         c.execute("""
+            CREATE TABLE IF NOT EXISTS video_catalog (
+                video_id TEXT PRIMARY KEY,
+                video_name TEXT NOT NULL,
+                file_path TEXT NOT NULL,
+                storage_url TEXT,
+                title TEXT NOT NULL,
+                topic TEXT,
+                style TEXT,
+                caption TEXT,
+                hashtags_json TEXT,
+                approved INTEGER DEFAULT 0,
+                approved_at TIMESTAMP,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                engine_used TEXT,
+                qc_json TEXT
+            )
+        """)
+        c.execute("""
             CREATE TABLE IF NOT EXISTS autopilot_config (
                 id INTEGER PRIMARY KEY CHECK (id = 1),
                 config_json TEXT NOT NULL,
