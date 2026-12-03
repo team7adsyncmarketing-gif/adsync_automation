@@ -11,6 +11,7 @@ timestamps (words.json):
 """
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import List, Dict, Any, Optional
@@ -31,7 +32,7 @@ def build_animated_captions_ass(
     words_data: List[Dict[str, Any]],
     output_ass_path: Path,
     words_per_chunk: int = 3,
-    font_name: str = "Segoe UI",
+    font_name: Optional[str] = None,
     font_size: int = 68,
     active_color: str = "&H00F8BD38",     # Cyan #38BDF8 in &HAABBGGRR
     inactive_color: str = "&H00FFFFFF",   # Pure Crisp White
@@ -61,6 +62,9 @@ def build_animated_captions_ass(
 
     if current_chunk:
         chunks.append(current_chunk)
+
+    if not font_name:
+        font_name = "Segoe UI" if os.name == "nt" else "DejaVu Sans"
 
     # 2. Build ASS Header & Styles
     ass_lines = [

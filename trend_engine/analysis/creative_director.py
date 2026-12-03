@@ -416,25 +416,36 @@ class AICreativeDirector:
         gemini_prompt = (
             f"Write a tight, natural, high-converting vertical short-form video script about: '{topic}'.\n"
             f"Target audience: {decision.target_audience}.\n"
+            f"Visual style: {decision.video_style}.\n"
             f"Tone: {decision.tone}.\n"
             f"Target total length: ~{dur} seconds.\n"
             f"Number of scenes: {num_scenes} (Scene 1: Hook & Pain, Middle: Insight/Breakthrough, Final: Payoff & CTA '{decision.call_to_action}').\n"
             f"Each scene must be {words_range} words of natural spoken English (no emojis, no hashtags in spoken text).\n"
+            f"CRITICAL VISUAL DIRECTION:\n"
+            f"1. Invent ONE fresh, memorable main character suited to this specific topic (vary gender, age, wardrobe, and vibe — do NOT default to a guy in glasses at a laptop).\n"
+            f"2. For EACH of the {num_scenes} scenes, write a 'visual_prompt' featuring that exact character in a COMPLETELY DIFFERENT location, lighting, camera angle, and action (e.g. Scene 1: busy street or coffee shop, Scene 2: studio/warehouse/office whiteboard, Scene 3: outdoor walk or car, Scene 4: client meeting/rooftop/celebration — NEVER repeat the same desk/laptop background across scenes).\n"
             f"Return JSON with exact structure:\n"
-            f'{{"lines": [{{"text": "spoken narration sentence", "caps": "SHORT *BADGE | KEY *PHRASE"}}]}}'
+            f'{{"character": "1-sentence consistent character description", "lines": [{{"text": "spoken narration sentence", "caps": "SHORT *BADGE | KEY *PHRASE", "visual_prompt": "vivid 25-word visual scene description with character, unique setting, action, and camera angle"}}]}}'
         )
         ai_res = self._call_gemini_json(gemini_prompt)
         if ai_res and isinstance(ai_res.get("lines"), list) and len(ai_res["lines"]) >= 2:
+            char_desc = str(ai_res.get("character", "")).strip()
             cleaned_lines = []
             for item in ai_res["lines"]:
                 txt = str(item.get("text", "")).strip()
                 caps = str(item.get("caps", "ADSYNC *INSIGHT")).strip()
+                v_prompt = str(item.get("visual_prompt", "")).strip()
                 if txt:
-                    cleaned_lines.append({"text": txt, "caps": caps})
+                    entry = {"text": txt, "caps": caps}
+                    if v_prompt:
+                        entry["visual_prompt"] = v_prompt
+                    if char_desc:
+                        entry["character"] = char_desc
+                    cleaned_lines.append(entry)
             if len(cleaned_lines) >= 2:
                 total_words = sum(len(l["text"].split()) for l in cleaned_lines)
                 est_dur = round((total_words / pace) + (len(cleaned_lines) * 0.26) + 1.35, 1)
-                print(f"[CreativeDirector] Gemini generated {len(cleaned_lines)}-scene script (~{est_dur}s)")
+                print(f"[CreativeDirector] Gemini generated {len(cleaned_lines)}-scene script (~{est_dur}s) with unique character & scenes")
                 return cleaned_lines, est_dur
         topic = decision.topic
         dur = decision.target_duration

@@ -213,96 +213,70 @@ class WanVideoProvider:
         scene_idx: int = 0,
         total_scenes: int = 1,
         category: Optional[str] = None,
-        visual_mode: str = "human-story"
+        visual_mode: str = "human-story",
+        custom_scene_prompt: Optional[str] = None,
+        character_anchor: Optional[str] = None
     ) -> str:
         """
         Transforms marketing script text into an 11-point cinematic visual prompt for Wan 2.2.
-        Supports both 'human-story' (consistent character narrative) and 'tech' (3D octane tech concept).
-        Ensures consistent lighting, camera language, and topical relevance.
+        Uses Gemini's per-scene visual_prompt when provided so every video has a unique
+        character and every scene takes place in a distinct setting/angle.
         """
         clean_text = scene_text.replace("\n", " ").replace("'", "").replace('"', '').strip()
         role = self.classify_scene_role(scene_idx, total_scenes, clean_text)
         arch = SCENE_ARCHETYPES.get(role, SCENE_ARCHETYPES["explanation"])
 
+        if custom_scene_prompt and custom_scene_prompt.strip():
+            style_suffix = {
+                "human-story": "Cinematic photorealistic 35mm film, ARRI Alexa 35, natural volumetric lighting, authentic human acting, vertical 9:16 framing, clean negative space in bottom third, 8k resolution.",
+                "3d-story": "Stylized 3D animated short film, Pixar and Blender Cycles aesthetic, expressive character animation, soft global illumination, vertical 9:16 framing, clean negative space in bottom third, 8k render.",
+                "2d-story": "High-quality 2D cel-shaded anime illustration, Studio Ghibli meets modern motion design, vibrant flat colors, sharp linework, vertical 9:16 framing, clean negative space in bottom third, 8k.",
+                "tech": "High-end commercial 3D Octane Render, sleek dark slate and cyan volumetric lighting, vertical 9:16 framing, clean negative space in bottom third, 8k resolution.",
+            }.get(visual_mode, "Cinematic 9:16 vertical video, 8k resolution.")
+            char_prefix = f"Character: {character_anchor.strip()}. " if character_anchor and character_anchor.strip() else ""
+            return f"{char_prefix}Scene {scene_idx + 1}: {custom_scene_prompt.strip()}. {style_suffix}"
+
+        # Diverse fallback character pool (varies by topic so every video feels fresh)
+        fallback_chars = [
+            "a confident 29-year-old female marketing director in an olive blazer",
+            "a 32-year-old creative agency founder in a charcoal turtleneck",
+            "a 27-year-old startup founder in a crisp white button-down shirt",
+            "a 34-year-old B2B growth strategist in a camel coat",
+        ]
+        char_anchor = character_anchor or fallback_chars[abs(hash(topic)) % len(fallback_chars)]
+
+        distinct_settings = [
+            "busy downtown sidewalk at dusk with neon reflections, checking phone with urgent expression, handheld tracking shot",
+            "quiet minimalist coffee shop by rain-streaked window, sketching strategy in a notebook, warm morning side-light, 35mm close-up",
+            "bright glass-walled war room standing beside a transparent whiteboard covered in clean diagrams, lateral dolly move",
+            "sunlit rooftop terrace overlooking city skyline, smiling confidently while reviewing rising metrics on a tablet, golden hour light",
+            "modern executive lounge shaking hands warmly with a delighted client, celebratory partnership moment, medium low-angle shot",
+        ]
+        scene_beat = distinct_settings[scene_idx % len(distinct_settings)]
+
         if visual_mode == "human-story":
-            char_anchor = (
-                "A 30-year-old male entrepreneur with short dark hair, wearing a clean navy-blue crewneck sweater "
-                "and thin metal-rimmed glasses"
-            )
-            setting_anchor = (
-                "contemporary glass-walled agency office, warm natural window light, teal and slate architectural interior, "
-                "35mm lens, shallow depth of field"
-            )
-
-            if role in ["hook", "problem"]:
-                action_desc = (
-                    f"{char_anchor} sitting late at night at modern wooden desk, head in hands looking exhausted "
-                    f"at laptop screen showing an empty calendar, overwhelmed expression, realistic acting. "
-                    f"Dark moody ambient desk lamp and dim blue screen glow."
-                )
-                camera_desc = "Cinematic slow push-in dolly forward, eye-level framing, 35mm lens, shallow depth of field"
-                mood_desc = "Intense, frustrated, relatable entrepreneurial struggle"
-            elif role in ["explanation", "solution"]:
-                action_desc = (
-                    f"{char_anchor} sitting at desk in {setting_anchor}, turning towards laptop screen with confident realization, "
-                    f"pointing to high-converting campaign dashboard, slight smile and relief on face, natural movement."
-                )
-                camera_desc = "Smooth lateral tracking shot, eye-level framing, cinematic film grain"
-                mood_desc = "Clarity, breakthrough, focused execution"
-            else:  # benefit, cta
-                action_desc = (
-                    f"{char_anchor} standing in sunlit modern boardroom in {setting_anchor}, smiling warmly and shaking hands "
-                    f"with a happy business client, genuine success moment, professional partnership."
-                )
-                camera_desc = "Medium shot slowly pushing forward, low-angle confident perspective"
-                mood_desc = "Triumphant, validated business growth and partnership"
-
-            prompt = (
-                f"Cinematic photorealistic 35mm film scene. "
-                f"Subject action: {action_desc}. "
-                f"Environment: {setting_anchor}. "
-                f"Camera direction: {camera_desc}. "
-                f"Lighting: Natural volumetric cinematic lighting, photorealistic skin texture, soft shadows. "
+            return (
+                f"Cinematic photorealistic 35mm film scene featuring {char_anchor}. "
+                f"Action & Setting: {scene_beat}. "
+                f"Lighting: Natural volumetric cinematic lighting, photorealistic skin texture. "
                 f"Composition: Vertical 9:16 framing, clean negative space in bottom third. "
-                f"Mood: {mood_desc}. "
-                f"Visual style: High-end Netflix documentary aesthetic, ARRI Alexa 35, ultra-sharp 8k resolution, authentic human acting."
+                f"Visual style: High-end Netflix documentary aesthetic, ARRI Alexa 35, 8k resolution."
             )
-            return prompt
 
         if visual_mode == "3d-story":
-            char_3d = "A stylized 3D animated young entrepreneur character with expressive eyes, neat dark hair, wearing a navy hoodie and glasses"
-            if role in ["hook", "problem"]:
-                action_3d = f"{char_3d} slumped over a glowing desk late at night, staring in shock at an empty holographic calendar"
-            elif role in ["explanation", "solution"]:
-                action_3d = f"{char_3d} leaning forward with a bright lightbulb-moment grin as colorful 3D automation gears click together"
-            else:
-                action_3d = f"{char_3d} celebrating in a sunlit 3D studio as golden client notifications pop up around him"
             return (
-                f"Stylized 3D animated short film scene, Pixar and Blender Cycles aesthetic. "
-                f"Subject action: {action_3d}. "
-                f"Context: '{clean_text[:80]}'. "
-                f"Camera direction: {arch['camera']}. "
+                f"Stylized 3D animated short film scene, Pixar and Blender Cycles aesthetic, featuring a 3D animated version of {char_anchor}. "
+                f"Action & Setting: {scene_beat}. "
                 f"Lighting: Soft global illumination, warm rim light, vibrant cyan and amber accents. "
-                f"Composition: Vertical 9:16 framing, clean negative space in bottom third. "
-                f"Visual style: High-budget 3D character animation, subsurface scattering, smooth motion, 8k render."
+                f"Composition: Vertical 9:16 framing, clean negative space in bottom third, 8k render."
             )
 
         if visual_mode == "2d-story":
-            char_2d = "A clean 2D cel-shaded anime-style founder character with short dark hair, navy jacket, and thin glasses"
-            if role in ["hook", "problem"]:
-                action_2d = f"{char_2d} looking stressed at a desk surrounded by floating red warning notifications"
-            elif role in ["explanation", "solution"]:
-                action_2d = f"{char_2d} sketching a glowing cyan blueprint on a digital tablet with focused determination"
-            else:
-                action_2d = f"{char_2d} smiling confidently in a bright modern studio with rising emerald growth charts behind him"
             return (
-                f"High-quality 2D illustrated animation, Studio Ghibli meets modern motion-design aesthetic. "
-                f"Subject action: {action_2d}. "
-                f"Context: '{clean_text[:80]}'. "
-                f"Camera direction: {arch['camera']}. "
-                f"Lighting: Crisp 2D cel shading, vibrant flat color palette with cyan and emerald highlights. "
-                f"Composition: Vertical 9:16 framing, clean negative space in bottom third. "
-                f"Visual style: Smooth 2D vector and hand-drawn anime motion, sharp linework, 8k."
+                f"High-quality 2D illustrated animation, modern anime cel-shaded aesthetic, featuring a 2D illustrated version of {char_anchor}. "
+                f"Action & Setting: {scene_beat}. "
+                f"Lighting: Crisp 2D cel shading, vibrant color palette with cyan and emerald highlights. "
+                f"Composition: Vertical 9:16 framing, clean negative space in bottom third, sharp linework, 8k."
             )
 
         # Determine topic-specific visual subjects for 'tech' mode

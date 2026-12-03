@@ -457,14 +457,20 @@ def render_wan_marketing_video(
     for act_idx in distinct_acts:
         rep_scenes = [i for i, a in act_map.items() if a == act_idx]
         rep_scene_idx = rep_scenes[0]
-        rep_text = lines_timing[rep_scene_idx].get("text", "")
+        rep_item = lines_timing[rep_scene_idx]
+        rep_text = rep_item.get("text", "")
+        script_item = script_lines[rep_scene_idx] if rep_scene_idx < len(script_lines) else {}
+        rep_visual = rep_item.get("visual_prompt") or script_item.get("visual_prompt") or ""
+        rep_char = script_item.get("character") or ""
 
         prompt = provider.build_scene_prompt(
             topic=topic,
             scene_text=rep_text,
             scene_idx=act_idx,
             total_scenes=len(distinct_acts),
-            visual_mode=visual_mode
+            visual_mode=visual_mode,
+            custom_scene_prompt=rep_visual,
+            character_anchor=rep_char
         )
         clip_path = wan_clips_dir / f"act_{act_idx}.mp4"
 

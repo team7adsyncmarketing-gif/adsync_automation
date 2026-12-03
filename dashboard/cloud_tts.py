@@ -23,7 +23,7 @@ async def _synthesize_line_async(text: str, voice_id: str, out_mp3: Path) -> Lis
     import edge_tts
 
     edge_voice = VOICE_MAP.get(voice_id, "en-US-AndrewMultilingualNeural")
-    communicate = edge_tts.Communicate(text, edge_voice)
+    communicate = edge_tts.Communicate(text, edge_voice, boundary="WordBoundary")
     words: List[Dict[str, Any]] = []
 
     with open(out_mp3, "wb") as f:
@@ -98,10 +98,18 @@ def generate_cloud_narration(proj_dir: Path, script_data: Dict[str, Any]) -> boo
             return False
 
         dur = _probe_duration(wav_path)
+        if not line_words:
+            raw_tokens = text.split()
+            step = dur / max(1, len(raw_tokens))
+            line_words = [
+                {"w": tok, "s": round(i * step, 3), "e": round((i + 1) * step, 3)}
+                for i, tok in enumerate(raw_tokens)
+            ]
         lines_timing.append({
             "i": idx,
             "text": text,
             "caps": ln.get("caps", ""),
+            "visual_prompt": ln.get("visual_prompt", ""),
             "start": round(cursor, 3),
             "end": round(cursor + dur, 3),
         })
