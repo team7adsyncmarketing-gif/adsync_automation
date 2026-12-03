@@ -31,7 +31,7 @@ except ImportError:
 
 DEFAULT_SPACE_HOST = "https://upsampler-wan-2-2-14b-text-to-video.hf.space"
 QUOTA_FILE = PROJECT_ROOT / "output" / "wan_quota.json"
-MAX_DAILY_GENERATIONS = 10  # Enforce free-tier quota ceiling
+MAX_DAILY_GENERATIONS = 20  # Daily safety ceiling (failed retries do not count)
 
 
 class WanProviderError(Exception):
@@ -342,8 +342,10 @@ class WanVideoProvider:
 
         for attempt in range(max_retries + 1):
             try:
-                count = self._check_and_increment_quota()
-                print(f"[WanProvider] Generation {count}/{self.max_daily_limit} today. Enqueueing to {self.space_host}...")
+                rem = self.get_remaining_quota()
+                if rem <= 0:
+                    raise WanQuotaExceededError(f"Wan 2.2 daily quota reached ({self.max_daily_limit}/{self.max_daily_limit}).")
+                print(f"[WanProvider] Remaining quota: {rem}/{self.max_daily_limit}. Enqueueing to {self.space_host}...")
 
                 t_start = time.time()
                 req_body = json.dumps(payload).encode("utf-8")
@@ -418,6 +420,7 @@ class WanVideoProvider:
                     f.write(dl_resp.read())
 
                 if output_path.is_file() and output_path.stat().st_size > 5000:
+                    self._check_and_increment_quota()
                     print(f"[WanProvider] Clip verified & saved to {output_path} ({output_path.stat().st_size / 1024:.1f} KB).")
                     return output_path
                 else:
