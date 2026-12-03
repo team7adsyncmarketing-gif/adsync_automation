@@ -1509,27 +1509,39 @@
 
         renderMasterAutopilotBtn();
         loadCredentialsSummary();
+        renderAutopilotLogs(data.logs || []);
+      } catch (e) {
+        console.error(e);
+      }
+    }
 
-        const tbody = document.querySelector('#autopilot-logs-table tbody');
-        if (tbody) {
-          tbody.innerHTML = '';
-          (data.logs || []).forEach(l => {
-            const igLink = l.ig_permalink ? `<br><a href="${l.ig_permalink}" target="_blank" style="font-size:11px; color:var(--accent-blue); font-weight:600;">View Reel ↗</a>` : '';
-            const ytLink = l.yt_permalink ? `<br><a href="${l.yt_permalink}" target="_blank" style="font-size:11px; color:var(--accent-blue); font-weight:600;">View Short ↗</a>` : '';
-            const errNote = l.error_message ? `<br><small style="color:var(--accent-red);">${l.error_message}</small>` : '';
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-              <td>${l.created_at || '-'}</td>
-              <td><b>${l.topic || '-'}</b>${errNote}</td>
-              <td><code>${l.style || '-'}</code></td>
-              <td>${l.duration_sec || 16}s</td>
-              <td><span class="badge ${l.ig_status === 'PUBLISHED' ? 'badge-published' : 'badge-pending'}">${l.ig_status || '-'}</span>${igLink}</td>
-              <td><span class="badge ${l.yt_status === 'PUBLISHED' ? 'badge-published' : 'badge-pending'}">${l.yt_status || '-'}</span>${ytLink}</td>
-              <td>${l.status === 'COMPLETED' ? '<span class="badge badge-approved">COMPLETED</span>' : '<span class="badge badge-dryrun">' + (l.status || '-') + '</span>'}</td>
-            `;
-            tbody.appendChild(tr);
-          });
-        }
+    function renderAutopilotLogs(logs) {
+      const tbody = document.querySelector('#autopilot-logs-table tbody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      logs.forEach(l => {
+        const igLink = l.ig_permalink ? `<br><a href="${l.ig_permalink}" target="_blank" style="font-size:11px; color:var(--accent-blue); font-weight:600;">View Reel ↗</a>` : '';
+        const ytLink = l.yt_permalink ? `<br><a href="${l.yt_permalink}" target="_blank" style="font-size:11px; color:var(--accent-blue); font-weight:600;">View Short ↗</a>` : '';
+        const errNote = l.error_message ? `<br><small style="color:var(--accent-red);">${l.error_message}</small>` : '';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${l.created_at || '-'}</td>
+          <td><b>${l.topic || '-'}</b>${errNote}</td>
+          <td><code>${l.style || '-'}</code></td>
+          <td>${l.duration_sec || 16}s</td>
+          <td><span class="badge ${l.ig_status === 'PUBLISHED' ? 'badge-published' : 'badge-pending'}">${l.ig_status || '-'}</span>${igLink}</td>
+          <td><span class="badge ${l.yt_status === 'PUBLISHED' ? 'badge-published' : 'badge-pending'}">${l.yt_status || '-'}</span>${ytLink}</td>
+          <td>${l.status === 'COMPLETED' ? '<span class="badge badge-approved">COMPLETED</span>' : '<span class="badge badge-dryrun">' + (l.status || '-') + '</span>'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function refreshAutopilotLogsOnly() {
+      try {
+        const res = await fetch('/api/autopilot');
+        const data = await res.json();
+        renderAutopilotLogs(data.logs || []);
       } catch (e) {
         console.error(e);
       }
@@ -1651,13 +1663,18 @@
           if (isLive) {
             document.getElementById(platform === 'instagram' ? 'ap-ig-enabled' : 'ap-yt-enabled').checked = false;
             showToast(`${platform} API invalid — cannot enable LIVE auto-upload!`, 'error');
+            return;
           }
         }
       }
+      await saveAutopilot();
     }
 
     async function onLiveModeToggle() {
-      if (!document.getElementById('ap-live-mode').checked) return;
+      if (!document.getElementById('ap-live-mode').checked) {
+        await saveAutopilot();
+        return;
+      }
       const igOn = document.getElementById('ap-ig-enabled').checked;
       const ytOn = document.getElementById('ap-yt-enabled').checked;
       const res = await validateApis('all');
@@ -1671,7 +1688,9 @@
         warnBox.textContent = `Cannot enable LIVE mode until APIs are valid: ${errs.join(' | ')}`;
         warnBox.style.display = 'block';
         showToast('Fix invalid API credentials before enabling LIVE mode.', 'error');
+        return;
       }
+      await saveAutopilot();
     }
 
     function collectAutopilotPayload(enabledOverride = null) {
@@ -1747,11 +1766,11 @@
       }
     }
 
-    // Auto-refresh Autopilot logs every 15s when Autopilot tab is open
+    // Auto-refresh ONLY Autopilot logs every 15s (never overwrite unsaved checkboxes/inputs)
     setInterval(() => {
       const apTab = document.getElementById('tab-autopilot');
       if (apTab && apTab.classList.contains('active')) {
-        loadAutopilot();
+        refreshAutopilotLogsOnly();
         refreshQuotaBadge();
       }
     }, 15000);
