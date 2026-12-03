@@ -1738,14 +1738,13 @@
     async function runAutopilotNow() {
       const btn = document.getElementById('btn-ap-run-now');
       btn.disabled = true;
-      btn.textContent = '⏳ Generating & Publishing...';
+      btn.textContent = '⏳ Starting...';
       try {
         const res = await fetch('/api/autopilot/run-now', { method: 'POST' });
         const data = await res.json();
-        if (data.status === 'FAILED') throw new Error(data.error || 'Autopilot run failed');
-        showToast(`Autopilot completed: ${data.style} (${data.duration_sec}s)`);
-        refreshQuotaBadge();
-        loadAutopilot();
+        if (!res.ok || data.status === 'FAILED') throw new Error(data.detail || data.error || 'Autopilot run failed');
+        showToast('Autopilot started in background! Check Recent Runs in ~2-3 mins.');
+        setTimeout(() => { refreshQuotaBadge(); loadAutopilot(); }, 5000);
       } catch (e) {
         showToast(e.message, 'error');
       } finally {

@@ -334,7 +334,7 @@ class AICreativeDirector:
         }
         body = json.dumps(payload).encode("utf-8")
 
-        for model_name in ["gemini-3-flash-preview", "gemini-flash-latest"]:
+        for model_name in ["gemini-3-flash-preview", "gemini-flash-latest", "gemini-3-flash-preview"]:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
             req = urllib.request.Request(
                 url,
@@ -352,6 +352,8 @@ class AICreativeDirector:
                 return json.loads(text)
             except Exception as e:
                 print(f"[CreativeDirector] Gemini ({model_name}) notice: {e}")
+                import time
+                time.sleep(2)
                 continue
         return None
 

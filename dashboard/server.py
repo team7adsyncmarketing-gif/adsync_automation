@@ -391,12 +391,13 @@ def update_autopilot_config(req: AutopilotConfigRequest):
 
 
 @app.post("/api/autopilot/run-now")
-def trigger_autopilot_now(slot_id: Optional[int] = None):
-    """Triggers a single Autopilot video generation & publish cycle immediately."""
+def trigger_autopilot_now(background_tasks: BackgroundTasks, slot_id: Optional[int] = None):
+    """Triggers a single Autopilot video generation & publish cycle in the background (no HTTP timeout)."""
     from dashboard.autopilot import load_autopilot_config, run_autopilot_pipeline
     cfg = load_autopilot_config()
     slot = next((s for s in cfg.get("slots", []) if s.get("id") == slot_id), None)
-    return run_autopilot_pipeline(slot=slot, cfg=cfg)
+    background_tasks.add_task(run_autopilot_pipeline, slot=slot, cfg=cfg)
+    return {"status": "started", "message": "Autopilot video generation started in background."}
 
 
 @app.post("/api/autopilot/tick")
