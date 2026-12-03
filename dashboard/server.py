@@ -202,35 +202,29 @@ def serve_index():
     return FileResponse(STATIC_DIR / "index.html")
 
 
+def _safe_count(cursor, sql: str) -> int:
+    try:
+        cursor.execute(sql)
+        row = cursor.fetchone()
+        return row[0] if row else 0
+    except Exception:
+        return 0
+
+
 @app.get("/api/overview")
 def get_overview():
+    from dashboard.credentials import load_saved_credentials_into_env
+    load_saved_credentials_into_env()
     cfg = PublisherConfig.from_env()
     with get_db() as conn:
         c = conn.cursor()
-        
-        # Reels stats
-        c.execute("SELECT COUNT(*) FROM reels")
-        total_reels = c.fetchone()[0]
-        
-        c.execute("SELECT COUNT(*) FROM adsync_ideas")
-        total_ideas = c.fetchone()[0]
-        
-        # Competitors
-        c.execute("SELECT COUNT(*) FROM competitors")
-        total_comps = c.fetchone()[0]
-
-        # Publications
-        c.execute("SELECT COUNT(*) FROM reel_publications WHERE status = 'PUBLISHED'")
-        live_pub = c.fetchone()[0]
-        
-        c.execute("SELECT COUNT(*) FROM reel_publications WHERE status = 'DRY_RUN'")
-        dry_pub = c.fetchone()[0]
-        
-        c.execute("SELECT COUNT(*) FROM video_catalog")
-        total_videos = c.fetchone()[0]
-        
-        c.execute("SELECT COUNT(*) FROM video_catalog WHERE approved = 1")
-        approved_videos = c.fetchone()[0]
+        total_reels = _safe_count(c, "SELECT COUNT(*) FROM reels")
+        total_ideas = _safe_count(c, "SELECT COUNT(*) FROM adsync_ideas")
+        total_comps = _safe_count(c, "SELECT COUNT(*) FROM competitors")
+        live_pub = _safe_count(c, "SELECT COUNT(*) FROM reel_publications WHERE status = 'PUBLISHED'")
+        dry_pub = _safe_count(c, "SELECT COUNT(*) FROM reel_publications WHERE status = 'DRY_RUN'")
+        total_videos = _safe_count(c, "SELECT COUNT(*) FROM video_catalog")
+        approved_videos = _safe_count(c, "SELECT COUNT(*) FROM video_catalog WHERE approved = 1")
 
     from dashboard.wan_provider import WanVideoProvider
     wan_provider = WanVideoProvider()
