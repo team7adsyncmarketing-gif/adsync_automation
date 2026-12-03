@@ -476,8 +476,9 @@ def render_wan_marketing_video(
             inference_steps=4
         )
         if not clip or not clip.is_file():
-            print(f"[WanRenderer] Wan 2.2 clip generation failed for act {act_idx}. Triggering fallback.")
-            return False
+            reason = getattr(provider, "last_error", "") or "Unknown Wan 2.2 error"
+            print(f"[WanRenderer] Wan 2.2 clip generation failed for act {act_idx}: {reason}")
+            raise RuntimeError(f"Wan 2.2 ZeroGPU error: {reason}")
         act_clip_files[act_idx] = clip
 
     # 3. Build scene composite MP4s with captions and branding overlays

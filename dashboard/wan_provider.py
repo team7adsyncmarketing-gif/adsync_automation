@@ -102,6 +102,7 @@ class WanVideoProvider:
         self.api_endpoint = f"{self.space_host}/gradio_api/call/generate_video"
         self.max_daily_limit = max_daily_limit
         self.hf_token = hf_token or os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN")
+        self.last_error: str = ""
 
     def _load_quota_data(self) -> Dict[str, Any]:
         today = time.strftime("%Y-%m-%d")
