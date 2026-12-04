@@ -228,8 +228,9 @@ def run_autopilot_pipeline(slot: Optional[Dict[str, Any]] = None, cfg: Optional[
     chosen_voice = random.choice(VOICE_POOL) if requested_voice == "random" or requested_voice not in VOICE_POOL else requested_voice
 
     director = AICreativeDirector()
-    topic_data = director.generate_topic_with_gemini()
-    topic = topic_data.get("topic") or "Why Relying on Referrals Caps Agency Growth"
+    recent_topics = [str(l.get("topic", "")).strip() for l in get_autopilot_logs(12) if l.get("topic")]
+    topic_data = director.generate_topic_with_gemini(avoid_topics=recent_topics)
+    topic = topic_data.get("topic") or "Why Cheap Leads Quietly Kill Your Agency Margin"
 
     is_dry_run = not bool(cfg.get("live_mode", False))
     ig_status = "SKIPPED"

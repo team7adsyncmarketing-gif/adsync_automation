@@ -33,6 +33,7 @@ import json
 import math
 import os
 from pathlib import Path
+import random
 import re
 import uuid
 from typing import List, Optional, Dict, Any, Tuple
@@ -323,18 +324,19 @@ class AICreativeDirector:
 
         api_key = os.environ.get("GEMINI_API_KEY", "").strip()
         if not api_key:
+            print("[CreativeDirector] GEMINI_API_KEY is missing/empty; using fallback.")
             return None
 
         payload = {
             "contents": [{"parts": [{"text": prompt_text}]}],
             "generationConfig": {
-                "temperature": 0.75,
+                "temperature": 0.9,
                 "responseMimeType": "application/json"
             }
         }
         body = json.dumps(payload).encode("utf-8")
 
-        for model_name in ["gemini-3-flash-preview", "gemini-flash-latest", "gemini-3-flash-preview"]:
+        for model_name in ["gemini-3-flash-preview", "gemini-2.5-flash", "gemini-flash-latest"]:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
             req = urllib.request.Request(
                 url,
@@ -357,23 +359,76 @@ class AICreativeDirector:
                 continue
         return None
 
-    def generate_topic_with_gemini(self, niche: str = "B2B Marketing & Agency Growth") -> Dict[str, Any]:
-        """Uses Gemini to brainstorm a high-converting story-driven Reel topic, hook, and hashtags."""
+    def generate_topic_with_gemini(
+        self,
+        niche: str = "B2B Marketing & Agency Growth",
+        avoid_topics: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """Uses Gemini to brainstorm a fresh story-driven Reel topic, hook, and hashtags."""
+        avoid_list = [t.strip() for t in (avoid_topics or []) if t and t.strip()][:10]
+        avoid_clause = ""
+        if avoid_list:
+            avoid_clause = (
+                " CRITICAL: Do NOT repeat or closely paraphrase any of these recent topics: "
+                + "; ".join(f'"{t}"' for t in avoid_list)
+                + "."
+            )
         prompt = (
             f"You are an elite short-form storytelling strategist for AdSync (a high-ticket B2B growth & paid-ads agency). "
             f"Invent ONE magnetic, story-driven Instagram Reel / YouTube Short topic in '{niche}' designed to attract paying business owners and agency leads. "
-            f"Avoid boring generic titles. Frame it around a relatable costly mistake, surprising turnaround, or behind-the-scenes client win. "
+            f"Avoid boring generic titles. Frame it around a relatable costly mistake, surprising turnaround, or behind-the-scenes client win.{avoid_clause} "
             f"Return JSON with exact keys: "
             f'{{"topic": "punchy story title (max 12 words)", "hook": "scroll-stopping 1-sentence opening hook (max 14 words)", "hashtags": ["Tag1", "Tag2", "Tag3", "Tag4", "Tag5"]}}'
         )
         res = self._call_gemini_json(prompt)
         if res and isinstance(res, dict) and res.get("topic"):
             return res
-        return {
-            "topic": "Why Relying on Word-of-Mouth Quietly Caps Your Agency Growth",
-            "hook": "Most agencies starve when referrals dry up — here is how top teams fix it.",
-            "hashtags": ["AgencyGrowth", "LeadGeneration", "B2BMarketing", "ClientAcquisition", "AdSync"]
-        }
+
+        fallback_pool = [
+            {
+                "topic": "Why Cheap Leads Quietly Kill Your Agency Margin",
+                "hook": "A founder bragged about $2 leads until we checked his refund rate.",
+                "hashtags": ["LeadQuality", "PaidAds", "AgencyMargin", "B2BMarketing", "AdSync"],
+            },
+            {
+                "topic": "The 15-Second Ad Hook That Cut Our CPL in Half",
+                "hook": "Changing just the first two seconds saved a $12k campaign overnight.",
+                "hashtags": ["AdHooks", "MetaAds", "CreativeStrategy", "GrowthMarketing", "AdSync"],
+            },
+            {
+                "topic": "Why Boosting Posts Burns Cash Without Building Pipeline",
+                "hook": "One button gives you likes, the other builds predictable booked calls.",
+                "hashtags": ["MetaAdsManager", "StopBoosting", "B2BLeads", "PaidSocial", "AdSync"],
+            },
+            {
+                "topic": "How One Landing Page Fix Doubled Client Show-Up Rates",
+                "hook": "Their ads were fine—the calendar page was leaking 60% of buyers.",
+                "hashtags": ["ConversionRate", "LandingPage", "B2BFunnel", "BookedCalls", "AdSync"],
+            },
+            {
+                "topic": "Why Most Agencies Lose Retainers in Month Three",
+                "hook": "Clients don't churn from bad creatives—they churn from blind reporting.",
+                "hashtags": ["ClientRetention", "AgencyLife", "B2BGrowth", "MarketingAgency", "AdSync"],
+            },
+            {
+                "topic": "The Follow-Up Mistake Costing Service Brands $30k a Month",
+                "hook": "Waiting 4 hours to call a warm lead drops close rates by 80%.",
+                "hashtags": ["SpeedToLead", "SalesAutomation", "CRM", "LeadConversion", "AdSync"],
+            },
+            {
+                "topic": "Why Broad Targeting Beat Our 14 Lookalike Audiences",
+                "hook": "We turned off micro-targeting and watched ROAS climb in 72 hours.",
+                "hashtags": ["MediaBuying", "FacebookAds", "ROAS", "PerformanceMarketing", "AdSync"],
+            },
+            {
+                "topic": "What Actually Happens When You Pause Ads for 14 Days",
+                "hook": "A client paused spend to save cash—and paid 3x more to recover.",
+                "hashtags": ["AdSpend", "AlgorithmReset", "DigitalMarketing", "AgencyTips", "AdSync"],
+            },
+        ]
+        avoid_lower = {t.lower() for t in avoid_list}
+        fresh = [item for item in fallback_pool if item["topic"].lower() not in avoid_lower]
+        return random.choice(fresh or fallback_pool)
 
     def generate_caption_and_hashtags(self, topic: str, cta: str = "") -> Dict[str, Any]:
         """Uses Gemini to write a tailored Instagram caption and 5 topic-specific hashtags."""

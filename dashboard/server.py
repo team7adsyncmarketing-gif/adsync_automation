@@ -398,8 +398,11 @@ def update_autopilot_config(req: AutopilotConfigRequest):
 def trigger_autopilot_now(background_tasks: BackgroundTasks, slot_id: Optional[int] = None):
     """Triggers a single Autopilot video generation & publish cycle immediately from the Dashboard."""
     from dashboard.autopilot import load_autopilot_config, run_autopilot_pipeline
-    from dashboard.credentials import load_saved_credentials_into_env, get_credentials_summary
-    load_saved_credentials_into_env()
+    from dashboard.credentials import load_saved_credentials_into_env, get_credentials_summary, save_platform_credentials
+    env_gemini = os.environ.get("GEMINI_API_KEY", "").strip()
+    saved_creds = load_saved_credentials_into_env()
+    if env_gemini and not saved_creds.get("GEMINI_API_KEY"):
+        save_platform_credentials({"GEMINI_API_KEY": env_gemini})
     cred_summary = get_credentials_summary()
     cfg = load_autopilot_config()
     slot = next((s for s in cfg.get("slots", []) if s.get("id") == slot_id), None)
