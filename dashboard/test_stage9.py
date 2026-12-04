@@ -93,22 +93,16 @@ class TestStage9Integrations(unittest.TestCase):
         self.assertTrue(html_path.exists())
         content = html_path.read_text(encoding="utf-8")
 
-        # Check tab buttons
-        self.assertIn('data-tab="trends"', content)
-        self.assertIn('data-tab="competitors"', content)
-        self.assertIn('data-tab="insights"', content)
+        # Check active Studio navigation tabs and corresponding section IDs
+        for tab_name in ("overview", "generator", "autopilot", "publisher", "history"):
+            self.assertIn(f'data-tab="{tab_name}"', content)
+            self.assertIn(f'id="tab-{tab_name}"', content)
 
-        # Check section IDs
-        self.assertIn('id="tab-trends"', content)
-        self.assertIn('id="tab-competitors"', content)
-        self.assertIn('id="tab-insights"', content)
-
-        # Check UI tables & cards
-        self.assertIn('id="emerging-topics-table"', content)
-        self.assertIn('id="discovered-reels-table"', content)
-        self.assertIn('id="competitors-table"', content)
-        self.assertIn('id="best-hooks-table"', content)
-        self.assertIn('id="niche-blueprint-select"', content)
+        # Check key Autopilot & credentials elements
+        self.assertIn('id="ap-ig-enabled"', content)
+        self.assertIn('id="ap-yt-enabled"', content)
+        self.assertIn('id="ap-live-mode"', content)
+        self.assertIn('id="cred-hf-tokens"', content)
 
 if __name__ == "__main__":
     unittest.main()
