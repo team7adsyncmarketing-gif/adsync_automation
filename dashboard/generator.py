@@ -526,12 +526,37 @@ def render_wan_marketing_video(
             scale_expr = "w='trunc(1080*(1.06+0.02*t)/2)*2':h='trunc(1920*(1.06+0.02*t)/2)*2'"
             crop_expr = "crop=1080:1920:x='(in_w-out_w)/2 + 16*sin(t*1.2)':y='(in_h-out_h)/2'"
 
-        # Smooth cinematic timing: avoid abrupt resetting loops by gently scaling PTS and cloning final frame
+        # Smooth continuous motion: probe actual clip duration and stretch PTS cleanly
+        # so the video NEVER freezes on a static last frame (no tpad clone stall).
         clip_dur = 4.0625
-        pts_scale = min(1.25, max(1.0, dur / clip_dur))
-        effective_dur = clip_dur * pts_scale
-        hold_time = max(0.0, dur - effective_dur) + 0.5
-        base_v = f"[0:v]setpts={pts_scale:.4f}*PTS,tpad=stop_mode=clone:stop_duration={hold_time:.2f}"
+        try:
+            probe = subprocess.run(
+                [
+                    "ffprobe", "-v", "error",
+                    "-show_entries", "format=duration",
+                    "-of", "default=noprint_wrappers=1:nokey=1",
+                    str(source_clip),
+                ],
+                capture_output=True, text=True, timeout=5,
+            )
+            probed_val = float((probe.stdout or "").strip())
+            if probed_val > 0.5:
+                clip_dur = probed_val
+        except Exception:
+            pass
+
+        target_span = dur + 0.08  # tiny buffer so -t cuts while still moving
+        if target_span <= clip_dur * 1.55:
+            pts_scale = max(0.75, target_span / clip_dur)
+            base_v = f"[0:v]setpts={pts_scale:.4f}*PTS"
+        else:
+            # Smooth forward-reverse ping-pong for extra-long scenes (zero freeze, zero jump cut)
+            pts_scale = target_span / (clip_dur * 2.0)
+            base_v = (
+                f"[0:v]split[fwd][rev];"
+                f"[rev]reverse[rvid];"
+                f"[fwd][rvid]concat=n=2:v=1:a=0,setpts={pts_scale:.4f}*PTS"
+            )
 
         filter_str = (
             f"{base_v},scale=eval=frame:{scale_expr},{crop_expr},"

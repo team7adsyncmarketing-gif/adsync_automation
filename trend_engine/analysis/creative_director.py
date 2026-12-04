@@ -478,7 +478,7 @@ class AICreativeDirector:
             f"- Spoken voiceover: {words_range} words per scene, punchy everyday spoken English, zero robotic buzzwords, zero emojis/hashtags.\n"
             f"VISUAL DIRECTION:\n"
             f"1. Invent ONE fresh, memorable main character suited to this story (vary gender, age, wardrobe — never default to a guy in glasses at a laptop).\n"
-            f"2. Give EACH of the {num_scenes} scenes a 'visual_prompt' with that character in a COMPLETELY DIFFERENT location, lighting, and camera angle matching the story beat.\n"
+            f"2. Give EACH of the {num_scenes} scenes a 'visual_prompt' with that character in a COMPLETELY DIFFERENT location, time of day, color mood, and camera angle (e.g. Scene 1: busy outdoor street -> Scene 2: sunlit coffee shop -> Scene 3: glass office whiteboard -> Scene 4: rooftop sunset). NEVER repeat the same background or room across any two scenes.\n"
             f"Return JSON:\n"
             f'{{"character": "1-sentence character description", "lines": [{{"text": "spoken line", "caps": "SHORT *BADGE | KEY *PHRASE", "visual_prompt": "vivid 25-word scene description"}}]}}'
         )
