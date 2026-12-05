@@ -1516,6 +1516,32 @@
       }
     }
 
+    function formatTimestampIST(ts) {
+      if (!ts) return '-';
+      try {
+        const s = String(ts).trim();
+        let d;
+        if (s.endsWith(' UTC')) {
+          d = new Date(s.replace(' UTC', 'Z').replace(' ', 'T'));
+        } else if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s)) {
+          d = new Date(s.replace(' ', 'T') + 'Z');
+        } else {
+          d = new Date(s);
+        }
+        if (isNaN(d.getTime())) return s;
+        return d.toLocaleString('en-IN', {
+          timeZone: 'Asia/Kolkata',
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true
+        }) + ' IST';
+      } catch (e) {
+        return ts;
+      }
+    }
+
     function renderAutopilotLogs(logs) {
       const tbody = document.querySelector('#autopilot-logs-table tbody');
       if (!tbody) return;
@@ -1526,7 +1552,7 @@
         const errNote = l.error_message ? `<br><small style="color:var(--accent-red);">${l.error_message}</small>` : '';
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td>${l.created_at || '-'}</td>
+          <td>${formatTimestampIST(l.created_at)}</td>
           <td><b>${l.topic || '-'}</b>${errNote}</td>
           <td><code>${l.style || '-'}</code></td>
           <td>${l.duration_sec || 16}s</td>
