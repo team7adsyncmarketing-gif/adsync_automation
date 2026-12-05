@@ -183,6 +183,84 @@ class WanVideoProvider:
         data = self._load_quota_data()
         return max(0, self.max_daily_limit - data.get("count", 0))
 
+    @staticmethod
+    def _mask_hf_tok(tok: str) -> str:
+        if not tok:
+            return ""
+        if len(tok) <= 10:
+            return "*" * len(tok)
+        return f"{tok[:4]}...{tok[-4:]}"
+
+    @staticmethod
+    def _format_ist(iso_ts: Optional[str]) -> str:
+        if not iso_ts:
+            return "Ready / Unused"
+        try:
+            import datetime
+            clean = str(iso_ts).replace("Z", "+00:00")
+            dt = datetime.datetime.fromisoformat(clean)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=datetime.timezone.utc)
+            ist = dt.astimezone(datetime.timezone(datetime.timedelta(hours=5, minutes=30)))
+            return ist.strftime("%b %d, %I:%M %p IST")
+        except Exception:
+            return str(iso_ts)
+
+    def fetch_token_zerogpu_quota(self, token: str, timeout: int = 6) -> Dict[str, Any]:
+        """Queries Hugging Face ZeroGPU API for live remaining GPU seconds and exact reset time."""
+        masked = self._mask_hf_tok(token)
+        url = "https://huggingface.co/api/spaces/zero-gpu/quota"
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "User-Agent": "AdSync-WanProvider/2.0",
+            "Accept": "application/json",
+        }
+        req = urllib.request.Request(url, headers=headers, method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
+            rem = raw.get("current", raw.get("left"))
+            base = raw.get("base", raw.get("total"))
+            resets_raw = raw.get("resetsAt", raw.get("resets_at"))
+            return {
+                "token_masked": masked,
+                "valid": True,
+                "remaining_sec": int(rem) if rem is not None else None,
+                "base_sec": int(base) if base is not None else 300,
+                "resets_at": resets_raw,
+                "resets_at_ist": self._format_ist(resets_raw),
+                "raw": raw,
+            }
+        except urllib.error.HTTPError as e:
+            return {
+                "token_masked": masked,
+                "valid": False,
+                "remaining_sec": None,
+                "base_sec": None,
+                "resets_at": None,
+                "resets_at_ist": f"HTTP {e.code}",
+                "error": f"HTTP {e.code}: {e.reason}",
+            }
+        except Exception as e:
+            return {
+                "token_masked": masked,
+                "valid": False,
+                "remaining_sec": None,
+                "base_sec": None,
+                "resets_at": None,
+                "resets_at_ist": "Unavailable",
+                "error": str(e),
+            }
+
+    def get_all_tokens_quota_status(self) -> List[Dict[str, Any]]:
+        """Returns live ZeroGPU remaining seconds and reset times for all configured HF_TOKENS."""
+        results = []
+        for idx, tok in enumerate(self.hf_tokens):
+            info = self.fetch_token_zerogpu_quota(tok)
+            info["index"] = idx + 1
+            results.append(info)
+        return results
+
     def classify_scene_role(self, scene_idx: int, total_scenes: int, scene_text: str) -> str:
         """Determines the narrative function of a scene within the 6-step marketing arc."""
         lower_text = scene_text.lower()
@@ -344,11 +422,27 @@ class WanVideoProvider:
             ]
         }
 
-        if not self._idx_synced and len(self.hf_tokens) > 1:
+        if not self._idx_synced and len(self.hf_tokens) > 0:
             self._idx_synced = True
             try:
-                q = self._load_quota_data()
-                self._token_idx = int(q.get("next_token_idx", 0)) % len(self.hf_tokens)
+                live_quotas = self.get_all_tokens_quota_status()
+                for qinfo in live_quotas:
+                    print(
+                        f"[WanProvider] HF #{qinfo['index']} ({qinfo['token_masked']}): "
+                        f"{qinfo.get('remaining_sec')}s / {qinfo.get('base_sec')}s left | resets: {qinfo.get('resets_at_ist')}"
+                    )
+                # Prefer tokens with the highest remaining ZeroGPU seconds first
+                best_pair = sorted(
+                    zip(self.hf_tokens, live_quotas),
+                    key=lambda pair: (pair[1].get("remaining_sec") if pair[1].get("remaining_sec") is not None else -1),
+                    reverse=True,
+                )
+                if best_pair and any(p[1].get("remaining_sec") is not None for p in best_pair):
+                    self.hf_tokens = [p[0] for p in best_pair]
+                    self._token_idx = 0
+                else:
+                    q = self._load_quota_data()
+                    self._token_idx = int(q.get("next_token_idx", 0)) % len(self.hf_tokens)
                 self.hf_token = self._current_token()
             except Exception:
                 pass

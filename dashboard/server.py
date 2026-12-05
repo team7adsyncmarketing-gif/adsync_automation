@@ -272,6 +272,22 @@ def get_wan_quota():
     }
 
 
+@app.get("/api/quota/hf")
+def get_hf_tokens_live_quota():
+    """Fetches live Hugging Face ZeroGPU remaining seconds and reset times for all saved tokens."""
+    from dashboard.credentials import load_saved_credentials_into_env
+    from dashboard.wan_provider import WanVideoProvider
+    load_saved_credentials_into_env()
+    wp = WanVideoProvider()
+    statuses = wp.get_all_tokens_quota_status()
+    total_rem = sum(int(s["remaining_sec"]) for s in statuses if isinstance(s.get("remaining_sec"), int))
+    return {
+        "tokens_count": len(wp.hf_tokens),
+        "total_remaining_sec": total_rem,
+        "tokens": statuses,
+    }
+
+
 @app.post("/api/gemini/topic")
 def generate_gemini_topic(niche: str = "B2B Marketing & Agency Growth"):
     """Uses Gemini AI to generate a fresh high-converting Reel topic and hashtags."""

@@ -785,6 +785,7 @@
             <div class="form-group">
               <label class="form-label">Add Hugging Face Token(s) (Auto-Appends to Rotation) <small id="cred-hf-count" style="color:var(--accent-blue)"></small></label>
               <input type="password" id="cred-hf-tokens" autocomplete="new-password" class="form-input" placeholder="Paste 1 or more hf_... tokens (comma-separated) to add">
+              <div id="cred-hf-quota-live" style="margin-top:6px; font-size:11px; font-family:'JetBrains Mono', monospace; color:var(--text-muted);">Checking live ZeroGPU quota &amp; reset times...</div>
             </div>
           </div>
           <div>
@@ -1559,8 +1560,32 @@
         document.getElementById('cred-gh-mask').textContent = s.github_token_masked ? `(Current: ${s.github_token_masked})` : '(Optional)';
         const hfList = (s.hf_tokens_masked || []).map((m, i) => `#${i+1} ${m}`).join(' | ');
         document.getElementById('cred-hf-count').textContent = s.hf_tokens_count ? `(${s.hf_tokens_count} active: ${hfList})` : '(None set)';
+        loadHfQuotaLive();
       } catch (e) {
         console.error(e);
+      }
+    }
+
+    async function loadHfQuotaLive() {
+      const box = document.getElementById('cred-hf-quota-live');
+      if (!box) return;
+      try {
+        const res = await fetch('/api/quota/hf');
+        const d = await res.json();
+        const items = d.tokens || [];
+        if (!items.length) {
+          box.textContent = 'No Hugging Face tokens configured.';
+          return;
+        }
+        box.innerHTML = items.map(t => {
+          if (t.remaining_sec === null || t.remaining_sec === undefined) {
+            return `<div>#${t.index} <b>${t.token_masked}</b>: <span style="color:var(--accent-yellow)">${t.error || 'Quota unavailable'}</span></div>`;
+          }
+          const color = t.remaining_sec >= 60 ? 'var(--accent-green)' : 'var(--accent-red)';
+          return `<div>#${t.index} <b>${t.token_masked}</b>: <span style="color:${color}; font-weight:600;">${t.remaining_sec}s / ${t.base_sec || 300}s left</span> &middot; Resets: ${t.resets_at_ist || 'Ready'}</div>`;
+        }).join('');
+      } catch (e) {
+        box.textContent = 'Could not fetch live ZeroGPU quota.';
       }
     }
 
