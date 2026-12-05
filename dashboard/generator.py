@@ -600,9 +600,10 @@ def render_wan_marketing_video(
             "-filter_complex", f"[0:v]ass='{ass_escaped}'[v]",
             "-map", "[v]",
             "-map", "1:a",
-            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22",
+            "-c:v", "libx264", "-preset", "fast", "-crf", "25",
+            "-maxrate", "2500k", "-bufsize", "5000k",
             "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-b:a", "192k",
+            "-c:a", "aac", "-b:a", "128k",
             "-movflags", "+faststart",
             "-shortest",
             str(final_mp4)
@@ -612,14 +613,28 @@ def render_wan_marketing_video(
             "ffmpeg", "-y",
             "-f", "concat", "-safe", "0", "-i", str(concat_txt),
             "-i", str(audio_file),
-            "-c:v", "copy",
-            "-c:a", "aac", "-b:a", "192k",
+            "-c:v", "libx264", "-preset", "fast", "-crf", "25",
+            "-maxrate", "2500k", "-bufsize", "5000k",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "128k",
             "-movflags", "+faststart",
             "-shortest",
             str(final_mp4)
         ]
     res_final = subprocess.run(cmd_final, capture_output=True, text=True)
     if res_final.returncode == 0 and final_mp4.is_file() and final_mp4.stat().st_size > 10000:
+        # Ensure MP4 stays compact (<8 MB) so Supabase Storage bucket limits are never exceeded
+        if final_mp4.stat().st_size > 8 * 1024 * 1024:
+            compact_tmp = wan_clips_dir / "final_compact.mp4"
+            res_cmp = subprocess.run([
+                "ffmpeg", "-y", "-i", str(final_mp4),
+                "-c:v", "libx264", "-preset", "fast", "-b:v", "1200k",
+                "-maxrate", "1500k", "-bufsize", "3000k", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
+                str(compact_tmp)
+            ], capture_output=True, text=True)
+            if res_cmp.returncode == 0 and compact_tmp.is_file() and compact_tmp.stat().st_size > 10000:
+                shutil.move(str(compact_tmp), str(final_mp4))
         print(f"[WanRenderer] Video generated successfully: {final_mp4} ({final_mp4.stat().st_size / 1024:.1f} KB)")
         return True
 
