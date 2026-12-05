@@ -601,7 +601,9 @@ def render_wan_marketing_video(
             "-map", "[v]",
             "-map", "1:a",
             "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22",
+            "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "192k",
+            "-movflags", "+faststart",
             "-shortest",
             str(final_mp4)
         ]
@@ -612,6 +614,7 @@ def render_wan_marketing_video(
             "-i", str(audio_file),
             "-c:v", "copy",
             "-c:a", "aac", "-b:a", "192k",
+            "-movflags", "+faststart",
             "-shortest",
             str(final_mp4)
         ]

@@ -297,6 +297,8 @@ def run_autopilot_pipeline(slot: Optional[Dict[str, Any]] = None, cfg: Optional[
             ))
             conn.commit()
 
+        publish_errors: List[str] = []
+
         if cfg.get("auto_instagram"):
             ig_mgr = ReelPublishManager(pub_cfg)
             ig_res = ig_mgr.publish_reel(
@@ -308,6 +310,9 @@ def run_autopilot_pipeline(slot: Optional[Dict[str, Any]] = None, cfg: Optional[
             )
             ig_status = ig_res.status
             ig_permalink = ig_res.permalink or ""
+            print(f"[Autopilot] Instagram result: status={ig_status}, error={ig_res.error_message}")
+            if ig_status == "FAILED":
+                publish_errors.append(f"Instagram: {ig_res.error_message or 'Unknown Instagram error'}")
             if not is_dry_run and ig_status == "PUBLISHED" and storage_url and pub_cfg.supabase_url and pub_cfg.supabase_key:
                 try:
                     sb_cleanup = SupabaseStorageClient(
@@ -331,10 +336,20 @@ def run_autopilot_pipeline(slot: Optional[Dict[str, Any]] = None, cfg: Optional[
             )
             yt_status = yt_res.status
             yt_permalink = yt_res.permalink or ""
+            print(f"[Autopilot] YouTube result: status={yt_status}, error={yt_res.error_message}")
+            if yt_status == "FAILED":
+                publish_errors.append(f"YouTube: {yt_res.error_message or 'Unknown YouTube error'}")
 
-        _record_log(slot_id, topic, chosen_style, chosen_duration, video_id, ig_status, yt_status, "COMPLETED", "", ig_permalink, yt_permalink)
+        any_published = ig_status in ("PUBLISHED", "DRY_RUN_SUCCESS") or yt_status in ("PUBLISHED", "DRY_RUN_SUCCESS")
+        overall_status = "COMPLETED"
+        if publish_errors:
+            overall_status = "PARTIAL" if any_published else "FAILED"
+        combined_err = " | ".join(publish_errors)
+
+        _record_log(slot_id, topic, chosen_style, chosen_duration, video_id, ig_status, yt_status, overall_status, combined_err, ig_permalink, yt_permalink)
         return {
-            "status": "COMPLETED",
+            "status": overall_status,
+            "error": combined_err,
             "video_id": video_id,
             "topic": topic,
             "style": chosen_style,

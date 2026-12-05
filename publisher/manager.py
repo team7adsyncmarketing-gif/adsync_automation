@@ -226,8 +226,9 @@ class ReelPublishManager:
                     container_ready = True
                     break
                 elif code in ("ERROR", "EXPIRED"):
+                    detail = status_res.get("status") or ""
                     raise InstagramAPIError(
-                        f"Container processing failed with status: {code}",
+                        f"Container processing failed ({code}): {detail}".strip(),
                         error_data=status_res
                     )
                 time.sleep(poll_interval)
