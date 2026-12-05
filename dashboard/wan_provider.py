@@ -114,6 +114,7 @@ class WanVideoProvider:
 
         self.hf_tokens: List[str] = tokens
         self._token_idx: int = 0
+        self._idx_synced: bool = False
         self.hf_token: Optional[str] = self.hf_tokens[0] if self.hf_tokens else None
         self.last_error: str = ""
 
@@ -133,12 +134,15 @@ class WanVideoProvider:
 
     def _load_quota_data(self) -> Dict[str, Any]:
         today = time.strftime("%Y-%m-%d")
-        data = {"date": today, "count": 0}
+        data = {"date": today, "count": 0, "next_token_idx": 0}
         try:
             from dashboard.supabase_state import load_state_json
             sb_data = load_state_json("_state/wan_quota.json")
-            if isinstance(sb_data, dict) and sb_data.get("date") == today:
-                data["count"] = max(data["count"], int(sb_data.get("count", 0)))
+            if isinstance(sb_data, dict):
+                if sb_data.get("date") == today:
+                    data["count"] = max(data["count"], int(sb_data.get("count", 0)))
+                if "next_token_idx" in sb_data:
+                    data["next_token_idx"] = int(sb_data.get("next_token_idx", 0))
         except Exception:
             pass
         if QUOTA_FILE.is_file():
@@ -147,15 +151,19 @@ class WanVideoProvider:
                     saved = json.load(f)
                     if saved.get("date") == today:
                         data["count"] = max(data["count"], int(saved.get("count", 0)))
+                    if "next_token_idx" in saved and not data["next_token_idx"]:
+                        data["next_token_idx"] = int(saved.get("next_token_idx", 0))
             except Exception:
                 pass
         return data
 
     def _check_and_increment_quota(self) -> int:
-        """Records daily generation count for stats (never blocks)."""
+        """Records daily generation count and advances round-robin token pointer (never blocks)."""
         QUOTA_FILE.parent.mkdir(parents=True, exist_ok=True)
         data = self._load_quota_data()
         data["count"] += 1
+        if self.hf_tokens:
+            data["next_token_idx"] = (self._token_idx + 1) % len(self.hf_tokens)
         try:
             with open(QUOTA_FILE, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
@@ -336,6 +344,15 @@ class WanVideoProvider:
             ]
         }
 
+        if not self._idx_synced and len(self.hf_tokens) > 1:
+            self._idx_synced = True
+            try:
+                q = self._load_quota_data()
+                self._token_idx = int(q.get("next_token_idx", 0)) % len(self.hf_tokens)
+                self.hf_token = self._current_token()
+            except Exception:
+                pass
+
         total_attempts = max(max_retries + 1, len(self.hf_tokens))
         for attempt in range(total_attempts):
             try:
@@ -416,6 +433,7 @@ class WanVideoProvider:
 
                 if output_path.is_file() and output_path.stat().st_size > 5000:
                     self._check_and_increment_quota()
+                    self._rotate_token()
                     print(f"[WanProvider] Clip verified & saved to {output_path} ({output_path.stat().st_size / 1024:.1f} KB).")
                     return output_path
                 else:

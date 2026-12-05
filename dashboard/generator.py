@@ -465,7 +465,7 @@ def render_wan_marketing_video(
         print(f"[WanRenderer] Requesting Act {act_idx + 1}/{len(distinct_acts)} clip from Wan 2.2 ZeroGPU...")
         clip = provider.generate_scene_clip(
             prompt=prompt,
-            duration=4.0,
+            duration=3.0,
             output_path=clip_path,
             inference_steps=4
         )
